@@ -149,6 +149,49 @@
 
     .btn-add-alasan:hover { background: #bae6fd; }
 
+    #inputLink {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid #e0e7ff;
+      border-radius: 10px;
+      font-family: 'Gabarito', sans-serif;
+      font-size: 14px;
+      color: #1a1a2e;
+      outline: none;
+      transition: border 0.2s;
+      background: #fafbff;
+    }
+    #inputLink:focus { border-color: #2196f3; background: white; }
+
+    .btn-link-alasan {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      background: #2196f3;
+      color: #fff !important;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      font-family: 'Gabarito', sans-serif;
+      word-break: break-all;
+    }
+    .btn-link-alasan:hover { background: #1976d2; }
+
+    .link-preview { margin-top: 10px; display: none; }
+    .link-preview small {
+      display: block;
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+    .link-preview .btn-link-alasan { margin-bottom: 0; }
+    .link-invalid { font-size: 12px; color: #dc2626; margin-top: 6px; display: none; }
+
     .btn-submit {
       width: 100%;
       background: linear-gradient(135deg, #2196f3, #1565c0);
@@ -341,6 +384,20 @@
     <i class="fas fa-plus"></i> Tambah Alasan
   </button>
 
+  <label>Judul Tombol (opsional)</label>
+  <input type="text" id="inputLinkJudul" placeholder="contoh: Bukti Pelapor dan Penarikan Dana" oninput="previewLink()" maxlength="60"
+    style="width:100%;padding:11px 14px;border:2px solid #e0e7ff;border-radius:10px;font-family:'Gabarito',sans-serif;font-size:14px;color:#1a1a2e;outline:none;background:#fafbff;"/>
+
+  <label>Link Alasan (opsional)</label>
+  <input type="text" id="inputLink" placeholder="contoh: https://famssspaymobile.shopku.id/digital/365855" oninput="previewLink()"/>
+  <div class="link-invalid" id="linkInvalid">Link tidak valid.</div>
+  <div class="link-preview" id="linkPreview">
+    <small>Preview tombol yang tampil di pengguna:</small>
+    <a class="btn-link-alasan" id="linkPreviewBtn" href="#" target="_blank" rel="noopener">
+      <i class="fas fa-link"></i> <span id="linkPreviewText"></span>
+    </a>
+  </div>
+
   <button class="btn-submit" id="btnSubmit" onclick="simpanUser()">
     <i class="fas fa-save"></i>
     <span id="btnSubmitText">Simpan & Bekukan</span>
@@ -482,6 +539,42 @@
     `).join('');
   }
 
+  /* ─── Link helpers ─── */
+  function safeLink(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) {
+      if (/^[a-z][a-z0-9+.\-]*:/i.test(s)) return '';
+      s = 'https://' + s;
+    }
+    try {
+      const u = new URL(s);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      return u.href;
+    } catch { return ''; }
+  }
+
+  function linkLabel(s, judul) {
+    judul = String(judul || '').trim();
+    if (judul) return judul;
+    return 'Buka Link';
+  }
+
+  function previewLink() {
+    const raw  = document.getElementById('inputLink').value.trim();
+    const box  = document.getElementById('linkPreview');
+    const bad  = document.getElementById('linkInvalid');
+    const link = safeLink(raw);
+
+    if (!raw) { box.style.display = 'none'; bad.style.display = 'none'; return; }
+    if (!link) { box.style.display = 'none'; bad.style.display = 'block'; return; }
+
+    bad.style.display = 'none';
+    box.style.display = 'block';
+    document.getElementById('linkPreviewBtn').href = link;
+    document.getElementById('linkPreviewText').textContent = linkLabel(link, document.getElementById('inputLinkJudul').value);
+  }
+
   /* ─── Tambah baris alasan ─── */
   function tambahAlasan() {
     const div = document.createElement('div');
@@ -504,8 +597,13 @@
     const inputs  = document.querySelectorAll('#alasanList input');
     const alasan  = Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
 
+    const linkRaw = document.getElementById('inputLink').value.trim();
+    const link    = safeLink(linkRaw);
+    const linkJudul = document.getElementById('inputLinkJudul').value.trim();
+
     if (!email) { showToast('Email tidak boleh kosong!', 'error'); return; }
     if (alasan.length === 0) { showToast('Minimal 1 alasan!', 'error'); return; }
+    if (linkRaw && !link) { showToast('Link tidak valid!', 'error'); return; }
 
     const btn = document.getElementById('btnSubmit');
     btn.disabled = true;
@@ -515,14 +613,14 @@
       if (editingEmail) {
         // Edit
         const idx = users.findIndex(u => u.email === editingEmail);
-        if (idx !== -1) users[idx] = { email, alasan };
+        if (idx !== -1) users[idx] = { email, alasan, link, linkJudul };
       } else {
         // Cek duplikat
         if (users.find(u => u.email === email)) {
           showToast('Email sudah ada! Gunakan Edit.', 'error');
           return;
         }
-        users.push({ email, alasan });
+        users.push({ email, alasan, link, linkJudul });
       }
 
       await saveData();
@@ -545,6 +643,9 @@
     editingEmail = email;
     document.getElementById('inputEmail').value = email;
     document.getElementById('inputEmail').readOnly = true;
+    document.getElementById('inputLink').value = user.link || '';
+    document.getElementById('inputLinkJudul').value = user.linkJudul || '';
+    previewLink();
     document.getElementById('formTitle').textContent = 'Edit Alasan Pembekuan';
     document.getElementById('btnSubmitText').textContent = 'Update';
     document.getElementById('btnBatal').style.display = 'flex';
@@ -595,6 +696,9 @@
     editingEmail = null;
     document.getElementById('inputEmail').value = '';
     document.getElementById('inputEmail').readOnly = false;
+    document.getElementById('inputLink').value = '';
+    document.getElementById('inputLinkJudul').value = '';
+    previewLink();
     document.getElementById('formTitle').textContent = 'Bekukan Akun User';
     document.getElementById('btnSubmitText').textContent = 'Simpan & Bekukan';
     document.getElementById('btnBatal').style.display = 'none';
