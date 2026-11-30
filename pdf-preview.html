@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Previewss</title>
+<title>PDF Preview</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; color: #fff; font-family: monospace; font-size: 14px; padding: 20px; max-width: 900px; margin: 0 auto; }
@@ -30,7 +30,7 @@
 </head>
 <body>
 
-<h1>PDF PREVIEW</h1>
+<h1>PDF PREVIEW ACIKIWIR</h1>
 
 <div class="bar">
   <button id="btnSet">Pengaturan</button>
@@ -81,6 +81,9 @@ function api(path, opt) {
 }
 
 function pagesBase() {
+  if (!location.hostname.endsWith('.github.io') && location.protocol.indexOf('http') === 0) {
+    return location.origin + location.pathname.replace(/[^\/]*$/, '') + DIR + '/';
+  }
   var host = cfg.owner + '.github.io';
   return cfg.repo.toLowerCase() === host.toLowerCase()
     ? 'https://' + host + '/' + DIR + '/'
