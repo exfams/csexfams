@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: monospace;
+    font-size: 14px;
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 18px; margin-bottom: 16px; }
+  #drop {
+    border: 1px dashed #fff;
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  #drop.over { background: #fff; color: #000; }
+  input[type=file] { display: none; }
+  button, a.btn {
+    background: #000;
+    color: #fff;
+    border: 1px solid #fff;
+    padding: 6px 12px;
+    font-family: monospace;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  button:hover, a.btn:hover { background: #fff; color: #000; }
+  .item { border: 1px solid #fff; padding: 12px; margin-bottom: 16px; }
+  .name { margin-bottom: 4px; word-break: break-all; }
+  .meta { color: #aaa; margin-bottom: 8px; }
+  .link {
+    border: 1px solid #555;
+    padding: 6px;
+    margin-bottom: 8px;
+    word-break: break-all;
+    color: #ccc;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  iframe { width: 100%; height: 500px; border: 1px solid #fff; background: #fff; }
+  .empty { color: #777; }
+</style>
+</head>
+<body>
+
+<h1>PDF PREVIEW</h1>
+
+<div id="drop">Klik atau tarik file PDF ke sini</div>
+<input type="file" id="file" accept="application/pdf" multiple>
+
+<div id="list"><p class="empty">Belum ada file.</p></div>
+
+<script>
+const drop = document.getElementById('drop');
+const input = document.getElementById('file');
+const list = document.getElementById('list');
+let files = [];
+
+drop.onclick = () => input.click();
+input.onchange = () => { add(input.files); input.value = ''; };
+
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  add(e.dataTransfer.files);
+};
+
+function add(fileList) {
+  for (const f of fileList) {
+    if (f.type !== 'application/pdf') { alert(f.name + ' bukan PDF'); continue; }
+    files.unshift({ id: Date.now() + Math.random(), name: f.name, size: f.size, url: URL.createObjectURL(f) });
+  }
+  render();
+}
+
+function remove(id) {
+  const f = files.find(x => x.id === id);
+  if (f) URL.revokeObjectURL(f.url);
+  files = files.filter(x => x.id !== id);
+  render();
+}
+
+function copy(id, btn) {
+  const f = files.find(x => x.id === id);
+  navigator.clipboard.writeText(f.url).then(() => {
+    btn.textContent = 'Tersalin';
+    setTimeout(() => btn.textContent = 'Salin link', 1200);
+  });
+}
+
+function size(b) {
+  return b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB';
+}
+
+function render() {
+  if (!files.length) { list.innerHTML = '<p class="empty">Belum ada file.</p>'; return; }
+  list.innerHTML = '';
+  files.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML =
+      '<div class="name"></div>' +
+      '<div class="meta">' + size(f.size) + '</div>' +
+      '<div class="link"></div>' +
+      '<div class="actions">' +
+        '<a class="btn" target="_blank" rel="noopener">Buka</a>' +
+        '<button class="c">Salin link</button>' +
+        '<button class="x">Hapus</button>' +
+      '</div>' +
+      '<iframe></iframe>';
+    d.querySelector('.name').textContent = f.name;
+    d.querySelector('.link').textContent = f.url;
+    d.querySelector('a').href = f.url;
+    d.querySelector('.c').onclick = e => copy(f.id, e.target);
+    d.querySelector('.x').onclick = () => remove(f.id);
+    d.querySelector('iframe').src = f.url;
+    list.appendChild(d);
+  });
+}
+</script>
+</body>
+</html>
