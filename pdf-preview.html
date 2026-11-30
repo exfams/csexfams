@@ -6,135 +6,236 @@
 <title>PDF Preview</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #000;
-    color: #fff;
-    font-family: monospace;
-    font-size: 14px;
-    padding: 20px;
-    max-width: 900px;
-    margin: 0 auto;
-  }
+  body { background: #000; color: #fff; font-family: monospace; font-size: 14px; padding: 20px; max-width: 900px; margin: 0 auto; }
   h1 { font-size: 18px; margin-bottom: 16px; }
-  #drop {
-    border: 1px dashed #fff;
-    padding: 32px 16px;
-    text-align: center;
-    cursor: pointer;
-    margin-bottom: 20px;
-  }
-  #drop.over { background: #fff; color: #000; }
   input[type=file] { display: none; }
-  button, a.btn {
-    background: #000;
-    color: #fff;
-    border: 1px solid #fff;
-    padding: 6px 12px;
-    font-family: monospace;
-    font-size: 13px;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-block;
-  }
+  input[type=text], input[type=password] { background: #000; color: #fff; border: 1px solid #fff; padding: 6px; font-family: monospace; width: 100%; margin-bottom: 8px; }
+  label { display: block; color: #aaa; margin-bottom: 2px; }
+  button, a.btn { background: #000; color: #fff; border: 1px solid #fff; padding: 6px 12px; font-family: monospace; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; }
   button:hover, a.btn:hover { background: #fff; color: #000; }
+  #drop { border: 1px dashed #fff; padding: 32px 16px; text-align: center; cursor: pointer; margin-bottom: 16px; }
+  #drop.over { background: #fff; color: #000; }
+  #settings { border: 1px solid #fff; padding: 12px; margin-bottom: 16px; display: none; }
+  #msg { border: 1px solid #fff; padding: 8px; margin-bottom: 16px; display: none; }
+  .bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
   .item { border: 1px solid #fff; padding: 12px; margin-bottom: 16px; }
-  .name { margin-bottom: 4px; word-break: break-all; }
-  a.title { color: #fff; text-decoration: underline; }
-  .meta { color: #aaa; margin-bottom: 8px; }
-  .link {
-    border: 1px solid #555;
-    padding: 6px;
-    margin-bottom: 8px;
-    word-break: break-all;
-    color: #ccc;
-  }
+  a.title { color: #fff; text-decoration: underline; word-break: break-all; }
+  .meta { color: #aaa; margin: 4px 0 8px; }
+  .link { border: 1px solid #555; padding: 6px; margin-bottom: 8px; word-break: break-all; color: #ccc; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   iframe { width: 100%; height: 500px; border: 1px solid #fff; background: #fff; }
   .empty { color: #777; }
+  .hide { display: none; }
 </style>
 </head>
 <body>
 
 <h1>PDF PREVIEW</h1>
 
-<div id="drop">Klik atau tarik file PDF ke sini</div>
+<div class="bar">
+  <button id="btnSet">Pengaturan</button>
+  <button id="btnRef">Refresh</button>
+</div>
+
+<div id="settings">
+  <label>Username GitHub</label><input type="text" id="cOwner">
+  <label>Nama repo</label><input type="text" id="cRepo">
+  <label>Branch</label><input type="text" id="cBranch">
+  <label>Token (hanya untuk upload/hapus, disimpan di browser ini saja)</label>
+  <input type="password" id="cToken" placeholder="github_pat_...">
+  <button id="btnSave">Simpan</button>
+</div>
+
+<div id="msg"></div>
+
+<div id="drop">Klik atau tarik file PDF ke sini (butuh token)</div>
 <input type="file" id="file" accept="application/pdf" multiple>
 
-<div id="list"><p class="empty">Belum ada file.</p></div>
+<div id="list"></div>
 
 <script>
-const drop = document.getElementById('drop');
-const input = document.getElementById('file');
-const list = document.getElementById('list');
-let files = [];
+var DIR = 'files';
+var MAX_MB = 25;
 
-drop.onclick = () => input.click();
-input.onchange = () => { add(input.files); input.value = ''; };
+// auto-deteksi dari alamat GitHub Pages: user.github.io/repo/
+var auto = { owner: '', repo: '', branch: 'main', token: '' };
+if (location.hostname.endsWith('.github.io')) {
+  auto.owner = location.hostname.split('.')[0];
+  auto.repo = location.pathname.split('/')[1] || location.hostname;
+}
+var saved = {};
+try { saved = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) {}
+var cfg = Object.assign({}, auto, saved);
 
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => {
-  e.preventDefault();
-  drop.classList.remove('over');
-  add(e.dataTransfer.files);
-};
+var $ = function (id) { return document.getElementById(id); };
+var items = [];
 
-function add(fileList) {
-  for (const f of fileList) {
-    if (f.type !== 'application/pdf') { alert(f.name + ' bukan PDF'); continue; }
-    files.unshift({ id: Date.now() + Math.random(), name: f.name, size: f.size, url: URL.createObjectURL(f) });
-  }
-  render();
+function msg(t) {
+  var m = $('msg');
+  m.textContent = t;
+  m.style.display = t ? 'block' : 'none';
 }
 
-function remove(id) {
-  const f = files.find(x => x.id === id);
-  if (f) URL.revokeObjectURL(f.url);
-  files = files.filter(x => x.id !== id);
-  render();
+function api(path, opt) {
+  opt = opt || {};
+  opt.headers = Object.assign({ 'Accept': 'application/vnd.github+json' }, opt.headers || {});
+  if (cfg.token) opt.headers['Authorization'] = 'Bearer ' + cfg.token;
+  return fetch('https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + path, opt);
 }
 
-function copy(id, btn) {
-  const f = files.find(x => x.id === id);
-  navigator.clipboard.writeText(f.url).then(() => {
-    btn.textContent = 'Tersalin';
-    setTimeout(() => btn.textContent = 'Salin link', 1200);
-  });
+function pagesBase() {
+  var host = cfg.owner + '.github.io';
+  return cfg.repo.toLowerCase() === host.toLowerCase()
+    ? 'https://' + host + '/' + DIR + '/'
+    : 'https://' + host + '/' + cfg.repo + '/' + DIR + '/';
+}
+
+function slug(s) {
+  s = s.replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return s || 'dokumen';
 }
 
 function size(b) {
   return b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB';
 }
 
+function load() {
+  if (!cfg.owner || !cfg.repo) {
+    $('list').innerHTML = '<p class="empty">Isi Pengaturan dulu.</p>';
+    return;
+  }
+  api(DIR + '?ref=' + encodeURIComponent(cfg.branch) + '&t=' + Date.now()).then(function (r) {
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error('Gagal memuat (' + r.status + ')');
+    return r.json();
+  }).then(function (data) {
+    items = (Array.isArray(data) ? data : []).filter(function (f) { return /\.pdf$/i.test(f.name); });
+    render();
+  }).catch(function (e) { msg(e.message); });
+}
+
 function render() {
-  if (!files.length) { list.innerHTML = '<p class="empty">Belum ada file.</p>'; return; }
-  list.innerHTML = '';
-  files.forEach(f => {
-    const d = document.createElement('div');
+  var box = $('list');
+  box.innerHTML = '';
+  if (!items.length) { box.innerHTML = '<p class="empty">Belum ada file.</p>'; return; }
+  items.forEach(function (f) {
+    var url = pagesBase() + encodeURIComponent(f.name);
+    var d = document.createElement('div');
     d.className = 'item';
     d.innerHTML =
-      '<div class="name"></div>' +
-      '<div class="meta">' + size(f.size) + '</div>' +
+      '<a class="title" target="_blank" rel="noopener"></a>' +
+      '<div class="meta"></div>' +
+      '<div class="link"></div>' +
       '<div class="actions">' +
-        '<a class="btn" target="_blank" rel="noopener">Buka</a>' +
-        '<button class="c">Salin link</button>' +
-        '<button class="x">Hapus</button>' +
-      '</div>' +
-      '<iframe></iframe>';
-    const a = document.createElement('a');
-    a.className = 'title';
-    a.textContent = f.name;
-    a.href = f.url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    d.querySelector('.name').appendChild(a);
-    d.querySelector('a').href = f.url;
-    d.querySelector('.c').onclick = e => copy(f.id, e.target);
-    d.querySelector('.x').onclick = () => remove(f.id);
-    d.querySelector('iframe').src = f.url;
-    list.appendChild(d);
+        '<a class="btn open" target="_blank" rel="noopener">Buka</a>' +
+        '<button class="pv">Preview</button>' +
+        '<button class="cp">Salin link</button>' +
+        '<button class="rm">Hapus</button>' +
+      '</div><div class="pvbox"></div>';
+    var t = d.querySelector('.title');
+    t.textContent = f.name; t.href = url;
+    d.querySelector('.meta').textContent = size(f.size);
+    d.querySelector('.link').textContent = url;
+    d.querySelector('.open').href = url;
+    d.querySelector('.cp').onclick = function (e) {
+      var b = e.target;
+      navigator.clipboard.writeText(url).then(function () {
+        b.textContent = 'Tersalin';
+        setTimeout(function () { b.textContent = 'Salin link'; }, 1200);
+      });
+    };
+    d.querySelector('.pv').onclick = function () {
+      var pb = d.querySelector('.pvbox');
+      if (pb.firstChild) { pb.innerHTML = ''; return; }
+      var i = document.createElement('iframe');
+      i.src = url;
+      pb.appendChild(i);
+    };
+    d.querySelector('.rm').onclick = function () { remove(f); };
+    box.appendChild(d);
   });
 }
+
+function toBase64(file) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(r.result.split(',')[1]); };
+    r.onerror = function () { rej(new Error('Gagal membaca file')); };
+    r.readAsDataURL(file);
+  });
+}
+
+async function upload(fileList) {
+  if (!cfg.token) { msg('Isi token di Pengaturan dulu.'); return; }
+  for (var i = 0; i < fileList.length; i++) {
+    var f = fileList[i];
+    if (f.type !== 'application/pdf') { msg(f.name + ' bukan PDF'); continue; }
+    if (f.size > MAX_MB * 1048576) { msg(f.name + ' melebihi ' + MAX_MB + ' MB'); continue; }
+    var base = slug(f.name), name = base, n = 2;
+    var taken = items.map(function (x) { return x.name.toLowerCase(); });
+    while (taken.indexOf((name + '.pdf').toLowerCase()) !== -1) name = base + '-' + n++;
+    msg('Mengupload ' + f.name + '...');
+    try {
+      var b64 = await toBase64(f);
+      var r = await api(DIR + '/' + name + '.pdf', {
+        method: 'PUT',
+        body: JSON.stringify({ message: 'upload ' + name + '.pdf', content: b64, branch: cfg.branch })
+      });
+      if (!r.ok) throw new Error('Upload gagal (' + r.status + '). Cek token, repo, dan branch.');
+      msg('Berhasil. Link aktif sekitar 1 menit setelah GitHub Pages selesai deploy.');
+      items.unshift({ name: name + '.pdf', size: f.size, sha: '' });
+    } catch (e) { msg(e.message); }
+  }
+  setTimeout(load, 1500);
+}
+
+async function remove(f) {
+  if (!cfg.token) { msg('Isi token di Pengaturan dulu.'); return; }
+  if (!confirm('Hapus ' + f.name + '?')) return;
+  try {
+    var sha = f.sha;
+    if (!sha) {
+      var g = await api(DIR + '/' + encodeURIComponent(f.name) + '?ref=' + encodeURIComponent(cfg.branch));
+      sha = (await g.json()).sha;
+    }
+    var r = await api(DIR + '/' + encodeURIComponent(f.name), {
+      method: 'DELETE',
+      body: JSON.stringify({ message: 'hapus ' + f.name, sha: sha, branch: cfg.branch })
+    });
+    if (!r.ok) throw new Error('Hapus gagal (' + r.status + ')');
+    msg('File dihapus.');
+    items = items.filter(function (x) { return x.name !== f.name; });
+    render();
+  } catch (e) { msg(e.message); }
+}
+
+// UI
+$('btnSet').onclick = function () {
+  var s = $('settings');
+  s.style.display = s.style.display === 'block' ? 'none' : 'block';
+  $('cOwner').value = cfg.owner; $('cRepo').value = cfg.repo;
+  $('cBranch').value = cfg.branch; $('cToken').value = cfg.token;
+};
+$('btnSave').onclick = function () {
+  cfg = {
+    owner: $('cOwner').value.trim(), repo: $('cRepo').value.trim(),
+    branch: $('cBranch').value.trim() || 'main', token: $('cToken').value.trim()
+  };
+  try { localStorage.setItem('cfg', JSON.stringify(cfg)); } catch (e) {}
+  $('settings').style.display = 'none';
+  msg('Tersimpan.');
+  load();
+};
+$('btnRef').onclick = load;
+
+var drop = $('drop'), input = $('file');
+drop.onclick = function () { input.click(); };
+input.onchange = function () { upload(input.files); input.value = ''; };
+drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = function () { drop.classList.remove('over'); };
+drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files); };
+
+load();
 </script>
 </body>
 </html>
