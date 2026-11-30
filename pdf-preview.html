@@ -39,6 +39,7 @@
   button:hover, a.btn:hover { background: #fff; color: #000; }
   .item { border: 1px solid #fff; padding: 12px; margin-bottom: 16px; }
   .name { margin-bottom: 4px; word-break: break-all; }
+  a.title { color: #fff; text-decoration: underline; }
   .meta { color: #aaa; margin-bottom: 8px; }
   .link {
     border: 1px solid #555;
@@ -114,15 +115,19 @@ function render() {
     d.innerHTML =
       '<div class="name"></div>' +
       '<div class="meta">' + size(f.size) + '</div>' +
-      '<div class="link"></div>' +
       '<div class="actions">' +
         '<a class="btn" target="_blank" rel="noopener">Buka</a>' +
         '<button class="c">Salin link</button>' +
         '<button class="x">Hapus</button>' +
       '</div>' +
       '<iframe></iframe>';
-    d.querySelector('.name').textContent = f.name;
-    d.querySelector('.link').textContent = f.url;
+    const a = document.createElement('a');
+    a.className = 'title';
+    a.textContent = f.name;
+    a.href = f.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    d.querySelector('.name').appendChild(a);
     d.querySelector('a').href = f.url;
     d.querySelector('.c').onclick = e => copy(f.id, e.target);
     d.querySelector('.x').onclick = () => remove(f.id);
