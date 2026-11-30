@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF Preview</title>
+<title>PDF Previewss</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; color: #fff; font-family: monospace; font-size: 14px; padding: 20px; max-width: 900px; margin: 0 auto; }
@@ -38,9 +38,9 @@
 </div>
 
 <div id="settings">
-  <label>Username GitHub</label><input type="text" id="cOwner">
-  <label>Nama repo</label><input type="text" id="cRepo">
-  <label>Branch</label><input type="text" id="cBranch">
+  <div class="hide"><label>Username GitHub</label><input type="text" id="cOwner"></div>
+  <div class="hide"><label>Nama repo</label><input type="text" id="cRepo"></div>
+  <div class="hide"><label>Branch</label><input type="text" id="cBranch"></div>
   <label>Token (hanya untuk upload/hapus, disimpan di browser ini saja)</label>
   <input type="password" id="cToken" placeholder="github_pat_...">
   <button id="btnSave">Simpan</button>
@@ -58,14 +58,11 @@ var DIR = 'files';
 var MAX_MB = 25;
 
 // auto-deteksi dari alamat GitHub Pages: user.github.io/repo/
-var auto = { owner: '', repo: '', branch: 'main', token: '' };
-if (location.hostname.endsWith('.github.io')) {
-  auto.owner = location.hostname.split('.')[0];
-  auto.repo = location.pathname.split('/')[1] || location.hostname;
-}
+var auto = { owner: 'exfams', repo: 'csexfams', branch: 'main', token: '' };
 var saved = {};
 try { saved = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) {}
-var cfg = Object.assign({}, auto, saved);
+var cfg = Object.assign({}, auto);
+Object.keys(saved).forEach(function (k) { if (saved[k]) cfg[k] = saved[k]; });
 
 var $ = function (id) { return document.getElementById(id); };
 var items = [];
