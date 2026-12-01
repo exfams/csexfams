@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Dashboard Pembekuan Akun</title>
+  <title>Dashboard Pembekuan AKUN BABI</title>
   <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
   <style>
@@ -409,7 +409,7 @@
   <div class="link-invalid" id="linkInvalid">Link tidak valid.</div>
   <div class="link-preview" id="linkPreview">
     <small>Preview tombol yang tampil di pengguna:</small>
-    <a class="btn-link-alasan" id="linkPreviewBtn" href="#" target="_blank" rel="noopener">
+    <a class="btn-link-alasan" id="linkPreviewBtn" href="#" onclick="return false;">
       <i class="fas fa-link"></i> <span id="linkPreviewText"></span>
     </a>
   </div>
@@ -537,15 +537,25 @@
     }
   }
 
-  /* ─── Simpan ke Firebase + update cache ─── */
-  async function saveData() {
-    const res = await fetch(DB_URL + '/pembekuan.json', {
+  /* ─── Simpan 1 user ke Firebase (realtime ke pengguna) ─── */
+  async function saveUser(u) {
+    const key = emailKey(u.email);
+    const res = await fetch(DB_URL + '/pembekuan/' + encodeURIComponent(key) + '.json', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(toMap(users))
+      body: JSON.stringify(toMap([u])[key])
     });
     if (!res.ok) throw new Error('Gagal simpan');
-    setCache(users); // update cache setelah simpan
+    setCache(users);
+  }
+
+  /* ─── Hapus 1 user dari Firebase ─── */
+  async function removeUserDb(email) {
+    const res = await fetch(DB_URL + '/pembekuan/' + encodeURIComponent(emailKey(email)) + '.json', {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Gagal hapus');
+    setCache(users);
   }
 
   /* ─── Migrasi data lama JSONBin -> Firebase (sekali jalan) ─── */
@@ -701,7 +711,7 @@
         users.push({ email, alasan, link, linkJudul, saldoTeks });
       }
 
-      await saveData();
+      await saveUser({ email, alasan, link, linkJudul, saldoTeks });
       showToast(editingEmail ? 'Berhasil diupdate!' : 'Akun berhasil dibekukan!', 'success');
       resetForm();
       renderList();
@@ -749,7 +759,7 @@
     if (!confirm(`Cairkan akun ${email}?`)) return;
     users = users.filter(u => u.email !== email);
     try {
-      await saveData();
+      await removeUserDb(email);
       showToast('Akun berhasil dicairkan!', 'success');
       renderList();
     } catch {
@@ -762,7 +772,7 @@
     if (!confirm(`Hapus permanen data ${email}?`)) return;
     users = users.filter(u => u.email !== email);
     try {
-      await saveData();
+      await removeUserDb(email);
       showToast('Data dihapus!', 'success');
       renderList();
     } catch {
