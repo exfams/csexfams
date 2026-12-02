@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tutorial Daftar Akun - FamsssPay</title>
+<style>
+@import url(https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap);
+*{box-sizing:border-box;margin:0;padding:0;font-family:gabarito,sans-serif}
+html,body{background:#eef1fa;-webkit-tap-highlight-color:transparent}
+#pages{width:100%;max-width:800px;margin:0 auto;padding:10px 10px 30px;display:flex;flex-direction:column;gap:10px}
+canvas{display:block;width:100%;height:auto;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#status{text-align:center;padding:40px 20px;font-size:14px;color:#6b7280}
+#status a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:12px;background:#2196f3;color:#fff;font-weight:600;text-decoration:none}
+.spin{width:34px;height:34px;margin:0 auto 12px;border:4px solid #d2e9fc;border-top-color:#2196f3;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="status"><div class="spin"></div>Memuat tutorial...</div>
+<div id="pages"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  var PDF_URL = 'https://exfams.web.id/files/Tutorial-Daftar-Akun-FamsssPay.pdf';
+  var status = document.getElementById('status');
+  var box = document.getElementById('pages');
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  function gagal() {
+    status.innerHTML = 'Tutorial gagal dimuat.<br><a href="' + PDF_URL + '" target="_blank" rel="noopener">Buka PDF</a>';
+  }
+
+  pdfjsLib.getDocument(PDF_URL).promise.then(function (pdf) {
+    var width = Math.min(box.clientWidth - 20, 800);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var chain = Promise.resolve();
+
+    for (var n = 1; n <= pdf.numPages; n++) {
+      (function (num) {
+        chain = chain.then(function () {
+          return pdf.getPage(num).then(function (page) {
+            var base = page.getViewport({ scale: 1 });
+            var vp = page.getViewport({ scale: (width / base.width) * dpr });
+            var c = document.createElement('canvas');
+            c.width = vp.width;
+            c.height = vp.height;
+            box.appendChild(c);
+            if (num === 1) status.style.display = 'none';
+            return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          });
+        });
+      })(n);
+    }
+    return chain;
+  }).catch(gagal);
+})();
+</script>
+</body>
+</html>
