@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><title>Rekap Laporan Penjualan FamsssPay</title>
+<html lang="id"><head><meta charset="utf-8"><title>Rekap Laporan Penjualan EBEWW</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <style>
 .material-icons{font-size:18px;vertical-align:-4px;margin-right:4px}
@@ -25,9 +26,10 @@ tr.dup td{background:var(--wb);color:var(--wr)}tr.tot td{font-weight:700;border-
 #bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:10px;display:none}#bar i{display:block;height:100%;width:0;background:var(--ac)}
 .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px}.k div{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}.k b{display:block;font-size:18px}
 </style></head><body><main>
-<h1>Dashboard Rekap Laporan Transaksi FamsssPay</h1>
+<h1>Dashboard Rekap Laporan Transaksi EBEWWW</h1>
 <label class="b"><span class="material-icons">folder_open</span>Pilih Folder<input type="file" id="fd" webkitdirectory directory multiple></label>
 <label class="b g"><span class="material-icons">picture_as_pdf</span>Pilih File PDF<input type="file" id="fl" accept=".pdf" multiple></label>
+<label class="b g"><span class="material-icons">folder_zip</span>Pilih File ZIP<input type="file" id="fz" accept=".zip,application/zip,application/x-zip-compressed" multiple></label>
 <div class="mu" id="st"><br></div><div id="bar"><i></i></div>
 <div class="card"><b> laporan Excel</b> <span class="mu"></span>
 <div class="k" style="margin:10px 0 0"><label>Nama perusahaan<br><input id="co" style="width:100%"></label><label>Keterangan / alamat<br><input id="sb" style="width:100%"></label><label>Disiapkan oleh<br><input id="by" style="width:100%"></label><label>Disetujui oleh<br><input id="ap" style="width:100%"></label></div>
@@ -69,7 +71,17 @@ async function readPdf(f){const pdf=await pdfjsLib.getDocument({data:await f.arr
  if(!d.ok){let all=last;for(let i=1;i<pdf.numPages;i++)all+=" "+await pageText(await pdf.getPage(i));d=parse(all)}
  if(pdf.numPages>1||!dateOf(last))first=await pageText(await pdf.getPage(1));
  return{file:f.name,tgl:dateOf(last)||dateOf(first),...d}}
-async function go(list){const fs=[...list].filter(f=>/\.pdf$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+async function expand(list){const out=[];
+ for(const f of list){
+  if(/\.zip$/i.test(f.name)){
+   try{const z=await JSZip.loadAsync(await f.arrayBuffer());
+    for(const e of Object.values(z.files)){
+     if(e.dir||/(^|\/)__MACOSX\//.test(e.name)||!/\.pdf$/i.test(e.name))continue;
+     const bl=await e.async("blob");out.push(new File([bl],e.name.split("/").pop(),{type:"application/pdf"}))}
+   }catch(x){}
+  }else out.push(f)}
+ return out}
+async function go(list){$("st").textContent="Membaca isi file...";const fs=(await expand(list)).filter(f=>/\.pdf$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
  if(!fs.length){$("st").textContent="Tidak ada file PDF ditemukan.";return}
  rows=[];$("bar").style.display="block";
  for(let i=0;i<fs.length;i++){$("st").textContent=`Membaca ${i+1} / ${fs.length}: ${fs[i].name}`;$("bar").firstChild.style.width=(i+1)/fs.length*100+"%";
@@ -98,7 +110,7 @@ function sum(){const inc=rows.filter(r=>r.inc);$("all").checked=inc.length>0&&in
  $("kp").innerHTML=`<div>Hari terhitung<b>${T.h}</b></div><div>Total transaksi<b>${fmt(T.j)}</b></div><div>Total omzet<b>Rp${fmt(T.o)}</b></div><div>Pendapatan bersih<b>Rp${fmt(T.b)}</b></div>`;
  $("tm").innerHTML="";const add=(a,c)=>{const tr=document.createElement("tr");if(c)tr.className=c;tr.innerHTML=`<td></td><td class="r">${a[1]}</td><td class="r">${fmt(a[2])}</td><td class="r">${fmt(a[3])}</td><td class="r">${fmt(a[4])}</td>`;tr.children[0].textContent=a[0];$("tm").appendChild(tr)};
  monthly().forEach(([k,v])=>add([mLabel(k),v.h,v.j,v.o,v.b]));add(["TOTAL",T.h,T.j,T.o,T.b],"tot")}
-$("fd").onchange=e=>go(e.target.files);$("fl").onchange=e=>go(e.target.files);
+$("fd").onchange=e=>go(e.target.files);$("fl").onchange=e=>go(e.target.files);$("fz").onchange=e=>go(e.target.files);
 $("rh").onclick=()=>{hist=[];saveHist();$("msg").textContent=" Riwayat dihapus."};
 const LOGO="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp";
 let cfg={co:"FamsssPay App",sb:"Laporan Akhir",by:"",ap:""},custom=null,logoCache=null;
