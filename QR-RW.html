@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2196f3">
+<title>Mutasi/Riwayat Saldo</title>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#2196f3;--bg:#f5f5f5;--text:#111;--muted:#6b7280}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Gabarito',sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;width:100%;max-width:none;height:100vh;height:100dvh;margin:0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+
+.top{background:var(--primary);height:clamp(80px,22vw,110px);flex-shrink:0;width:100%;border-bottom-left-radius:50% 28px;border-bottom-right-radius:50% 28px;padding-top:env(safe-area-inset-top)}
+.saldo{background:#fff;margin:-46px auto 0;width:calc(100% - 2 * clamp(12px,4vw,20px));max-width:720px;padding:clamp(12px,4vw,16px) clamp(14px,4.5vw,20px);border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.12);position:relative;flex-shrink:0}
+.saldo small{font-size:clamp(13px,3.8vw,15px);font-weight:500;color:var(--muted)}
+.saldo .nominal{font-size:clamp(20px,6.2vw,26px);font-weight:700;margin-top:2px;word-break:break-all}
+
+.tabs{display:flex;width:100%;max-width:720px;margin:clamp(12px,3vh,16px) auto 0;border-bottom:1px solid #e5e7eb;box-shadow:0 2px 3px rgba(0,0,0,.04);background:var(--bg);flex-shrink:0}
+.tab{flex:1;text-align:center;padding:clamp(10px,3.4vw,14px) 0;font-size:clamp(13px,3.8vw,15px);font-weight:600;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;transition:.2s}
+.tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+
+.content{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:clamp(12px,4vw,20px)}
+.content>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px clamp(24px,10vh,80px)}
+.empty svg{width:clamp(72px,24vw,96px);height:clamp(72px,24vw,96px);margin-bottom:clamp(12px,3vh,18px)}
+.empty h3{font-size:clamp(15px,4.6vw,17px);font-weight:600;line-height:1.35}
+.empty p{font-size:clamp(12px,3.5vw,13px);color:var(--muted);margin-top:4px;max-width:min(300px,100%)}
+.btn-topup{display:block;width:min(100%,320px);text-align:center;margin-top:clamp(14px,3vh,20px);padding:clamp(11px,3.4vw,13px) 20px;background:var(--primary);color:#fff;font-size:clamp(13px,3.8vw,14px);font-weight:600;text-decoration:none;border-radius:10px;box-shadow:0 4px 2px rgb(205, 204, 204);transition:transform .15s ease,background .15s ease}
+.btn-topup:active{transform:scale(.96);background:#1976d2}
+
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;padding:clamp(10px,3.4vw,14px) clamp(12px,3.8vw,16px);border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.item h4{font-size:clamp(13px,3.8vw,14px);font-weight:600}
+.item p{font-size:clamp(10px,3vw,11px);color:var(--muted)}
+.item b{font-size:clamp(13px,3.8vw,14px);white-space:nowrap}
+.in{color:#16a34a}.out{color:#dc2626}
+
+@media (max-height:520px){
+  .top{height:64px}
+  .saldo{margin-top:-34px}
+  .empty{padding-bottom:16px}
+  .empty svg{width:56px;height:56px;margin-bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="top"></div>
+<div class="saldo">
+  <small>Saldo QRIS</small>
+  <div class="nominal" id="saldo">Rp 0</div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-f="all">SEMUA</button>
+  <button class="tab" data-f="in">MASUK</button>
+  <button class="tab" data-f="out">KELUAR</button>
+</div>
+
+<div class="content" id="content"></div>
+
+<script>
+/* Demo: isi array ini untuk menampilkan riwayat. Kosong = tampilan "Akun kamu baru mendaftar!".
+   Contoh item: {t:"11 Jun 2025, 14:32", ket:"Scan QRIS", tipe:"in", nom:150000} */
+var data = [];
+
+var emptySvg = '<svg viewBox="0 0 96 96" fill="none" stroke="#7b8794" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+
+  '<path d="M16 14h36v10M16 14v52h22"/><path d="M24 22h38a4 4 0 0 1 4 4v14"/>'+
+  '<rect x="26" y="34" width="14" height="12" rx="2"/><path d="M46 36h16M46 44h10M26 56h14M26 64h8"/>'+
+  '<circle cx="62" cy="62" r="13"/><circle cx="62" cy="62" r="8"/><path d="M72 72l12 12"/></svg>';
+
+function rp(n){return n.toLocaleString("id-ID")}
+var filter="all";
+
+function render(){
+  var rows=data.filter(function(x){return filter==="all"||x.tipe===filter});
+  var c=document.getElementById("content");
+  if(!rows.length){
+    c.innerHTML='<div class="empty">'+emptySvg+'<h3>Akun kamu baru mendaftar!</h3><p>Yuk, lakukan pengisian saldo akun dan transaksi 1-2 kali menggunakan saldo, untuk membuka fitur ini.</p><a class="btn-topup" href="https://famssspaymobile.shopku.id/akun/?page=topup">Isi saldo akun FamsssPay</a></div>';
+  }else{
+    c.innerHTML=rows.map(function(x){
+      return '<div class="item"><div><h4>'+x.ket+'</h4><p>'+x.t+'</p></div><b class="'+x.tipe+'">'+(x.tipe==="in"?"+":"-")+rp(x.nom)+'</b></div>';
+    }).join("");
+  }
+  var s=0;data.forEach(function(x){s+=x.tipe==="in"?x.nom:-x.nom});
+  document.getElementById("saldo").textContent="Rp "+rp(s);
+}
+render();
+
+document.querySelectorAll(".tab").forEach(function(t){
+  t.onclick=function(){
+    document.querySelectorAll(".tab").forEach(function(o){o.classList.remove("on")});
+    t.classList.add("on");filter=t.dataset.f;render();
+  };
+});
+</script>
+</body>
+</html>
