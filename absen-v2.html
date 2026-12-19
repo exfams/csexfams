@@ -71,6 +71,16 @@ img,a,span,div,p{-webkit-user-drag:none;pointer-events:auto;}
 .riwayat-badge.belum{background:#f1f1ee;color:var(--muted);}
 .riwayat-waktu{font-size:10.5px;color:var(--muted);margin-left:8px;}
 
+/* Tombol Panel Suntik */
+.btn-panel{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 16px;padding:14px 16px;background:#2196f3;color:#fff;border-radius:12px;text-decoration:none;font-weight:800;font-size:14px;transition:transform .15s,background .2s;}
+.btn-panel:active{transform:scale(.98);background:#1769aa;}
+.btn-panel .ikon-sosmed{display:flex;gap:7px;font-size:16px;}
+.panel-full{position:fixed;inset:0;z-index:1200;background:var(--paper);display:none;flex-direction:column;}
+.panel-full.show{display:flex;}
+.panel-full-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#2196f3;color:#fff;font-weight:800;font-size:15px;}
+.panel-full-back{width:36px;height:36px;border:none;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.panel-full iframe{flex:1;width:100%;border:0;background:#fff;}
+
 /* Overlay sudah absen */
 .locked-overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(255,255,255,.94);border-radius:14px;z-index:5;}
 .locked-overlay.show{display:flex;}
@@ -184,6 +194,11 @@ img,a,span,div,p{-webkit-user-drag:none;pointer-events:auto;}
     </div>
   </div>
 
+  <a class="btn-panel" href="https://exfams.web.id/suntik-famssstore" onclick="return bukaPanel(this.href)">
+    <span class="ikon-sosmed"><i class="fa-brands fa-tiktok"></i><i class="fa-brands fa-instagram"></i><i class="fa-brands fa-youtube"></i></span>
+    Panel Suntik FM
+  </a>
+
   <div class="panel-viewport">
   <!-- FORM POSTING -->
   <div class="form-panel active" id="panel-posting">
@@ -235,6 +250,14 @@ img,a,span,div,p{-webkit-user-drag:none;pointer-events:auto;}
     </div>
     <div class="kalender-grid" id="kalender-grid"></div>
   </div>
+</div>
+
+<div class="panel-full" id="panel-full">
+  <div class="panel-full-bar">
+    <button type="button" class="panel-full-back" onclick="tutupPanel()" aria-label="Kembali"><i class="fa-solid fa-arrow-left"></i></button>
+    <span>Panel Suntik FM</span>
+  </div>
+  <iframe id="panel-frame" title="Panel Suntik FM"></iframe>
 </div>
 
 <div class="kamera-modal gate-nama-modal" id="gate-nama-modal">
@@ -1212,6 +1235,24 @@ function hapusLinkInput(nomor){
   }
   cekDuplikatLink();
 }
+
+/* ===== Panel Suntik layar penuh ===== */
+function bukaPanel(url){
+  const f = document.getElementById('panel-frame');
+  if(f.getAttribute('src') !== url) f.src = url;
+  document.getElementById('panel-full').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  try{ history.pushState({ panel: 1 }, ''); }catch(err){}
+  return false;
+}
+function tutupPanel(dariPop){
+  document.getElementById('panel-full').classList.remove('show');
+  document.body.style.overflow = '';
+  if(!dariPop && history.state && history.state.panel){ try{ history.back(); }catch(err){} }
+}
+window.addEventListener('popstate', () => {
+  if(document.getElementById('panel-full').classList.contains('show')) tutupPanel(true);
+});
 
 /* ===== Toggle tema gelap/terang ===== */
 function toggleTema(){
