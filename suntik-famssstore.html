@@ -471,10 +471,7 @@ function segarkanSemua(){
 /* ===== Akun ===== */
 function teksMutasi(x){
   const c = String(x.informasi_catatan || '').trim();
-  const t = c.toLowerCase();
-  if(t.startsWith('order layanan') || t.startsWith('refund order')) return c;
-  if(t.includes('api') || t.includes('token')) return 'Berhasil isi saldo dari Aplikasi FamsssPay';
-  return 'Berhasil isi saldo dari Admin FamsssPay';
+  return c ? c.replace(/buka\s*olshop/gi, 'Aplikasi FamsssPay') : '-';
 }
 async function muatAkun(){
   try{
