@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2196f3">
 <title>FamsssPay - Admin</title>
+<script>try{if(localStorage.getItem('adm_pass'))document.documentElement.className='auto';}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +20,10 @@ html,body{margin:0;padding:0;}
 body{background:var(--bg);color:var(--ink);font-family:'Gabarito','Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;font-size:14px;}
 button,input,select{font-family:inherit;}
 .hide{display:none!important;}
+html.auto #login{display:none!important;}
+html.auto #app.hide{display:block!important;}
+html.auto #login{display:none!important;}
+html.auto #app.hide{display:block!important;}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
 
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--b);}
@@ -58,7 +63,8 @@ label{display:block;font-size:12.5px;font-weight:700;margin:14px 0 6px;color:var
 
 .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none;}
 .chips::-webkit-scrollbar{display:none;}
-.chip{flex-shrink:0;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+.chip{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+.chip svg.ic{width:16px;height:16px;stroke-width:2;}
 .chip.active{background:var(--b);border-color:var(--b);color:#fff;}
 
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
@@ -257,7 +263,10 @@ async function masuk(){
     mulai(j);
   }catch(err){
     $('login-err').textContent = err.message;
+    if(/password/i.test(err.message)) localStorage.removeItem('adm_pass');
     PASS = '';
+    document.documentElement.classList.remove('auto');
+    $('app').classList.add('hide');
   }
   $('btn-login').disabled = false;
 }
@@ -289,6 +298,8 @@ async function segarkan(){
     isiMuat(await api({ action: 'admin_load' }));
     await muatTransaksi(true);
     renderLayanan();
+    localStorage.removeItem('adm_layanan');
+    muatLayanan();
     toast('Data diperbarui');
   }catch(err){ toast(err.message, true); }
 }
@@ -400,7 +411,17 @@ $('in-trx').addEventListener('input', renderTransaksi);
 async function muatLayanan(){
   $('ls').textContent = 'Memuat daftar layanan...';
   try{
-    const l = await api({ action: 'admin_services' });
+    let l = null;
+    try{
+      const c = JSON.parse(localStorage.getItem('adm_layanan') || 'null');
+      if(c && Array.isArray(c.d) && c.d.length && Date.now() - c.t < 600000) l = c.d;
+    }catch(e){}
+    if(!l){
+      l = await api({ action: 'admin_services' });
+      if(Array.isArray(l)){
+        try{ localStorage.setItem('adm_layanan', JSON.stringify({ t: Date.now(), d: l })); }catch(e){}
+      }
+    }
     ALL = Array.isArray(l) ? l : [];
     IDX = {};
     ALL.forEach(s => { IDX[String(s.service)] = s; });
