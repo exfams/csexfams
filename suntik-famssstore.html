@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2196f3">
 <title>Panel Suntik Order</title>
+<script>try{if(localStorage.getItem('spp_session'))document.documentElement.className='auto';}catch(e){}</script>
 <link rel="icon" href="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --b:#2196f3;--b-dark:#1769aa;--b-soft:#e3f2fd;
+  --b:#2196f3;--b-dark:#1769aa;--b-soft:rgba(15,46,74,.07);
   --navy:#0f2e4a;--ink:#16324a;--muted:#667c8e;--line:#dde8f2;--bg:#f2f7fc;--card:#fff;
   --red:#e5484d;--green:#2e9e4f;--orange:#f59e0b;--purple:#8e44ad;
 }
@@ -20,6 +21,10 @@ html,body{margin:0;padding:0;}
 body{background:var(--bg);color:var(--ink);font-family:'Gabarito','Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;font-size:14px;}
 button,input,select,textarea{font-family:inherit;}
 .hide{display:none!important;}
+html.auto #login{display:none!important;}
+html.auto #app.hide{display:block!important;}
+html.auto #login{display:none!important;}
+html.auto #app.hide{display:block!important;}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
 
 /* ===== Login ===== */
@@ -38,7 +43,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .btn:active:not(:disabled){background:var(--b-dark);}
 .btn:disabled{opacity:.5;cursor:not-allowed;}
 .btn.full{width:100%;}
-.btn.abu{background:var(--b-soft);color:var(--b-dark);}
+.btn.abu{background:var(--b-soft);color:var(--navy);}
 .btn.merah{background:#fdeaea;color:var(--red);}
 .btn.kecil{padding:8px 12px;font-size:12.5px;border-radius:8px;}
 
@@ -49,16 +54,17 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 /* Menu bawah */
 .side{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:50;}
 .brand,.side-foot{display:none;}
-.nav{display:flex;gap:4px;width:100%;}
-.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:none;border-radius:10px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;}
-.nav button.active{background:var(--b-soft);color:var(--b-dark);}
+.nav{display:flex;gap:4px;width:100%;position:relative;}
+.nav-pill{position:absolute;top:0;left:0;height:100%;border-radius:10px;background:var(--b-soft);transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1);z-index:0;}
+.nav button{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:none;border-radius:10px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;transition:color .25s;}
+.nav button.active{background:transparent;color:var(--navy);}
 
 /* Header atas */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--b);color:#fff;padding:10px 14px;position:sticky;top:0;z-index:20;}
 .topbar h2{display:none;}
 .top-brand{display:flex;align-items:center;gap:8px;min-width:0;}
 .top-brand img{width:34px;height:34px;border-radius:9px;background:#fff;padding:3px;object-fit:contain;}
-.top-brand b{font-size:15px;font-weight:800;}
+.top-brand b{font-size:15px;font-weight:800;white-space:nowrap;}
 .top-right{display:flex;align-items:center;gap:6px;}
 .saldo-pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;}
 .saldo-pill small{display:none;}
@@ -78,7 +84,8 @@ textarea.in{min-height:120px;resize:vertical;}
 /* ===== Order ===== */
 .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
 .chips::-webkit-scrollbar{display:none;}
-.chip{flex-shrink:0;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+.chip{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+.chip svg.ic{width:16px;height:16px;stroke-width:2;}
 .chip.active{background:var(--b);border-color:var(--b);color:#fff;}
 .sum-nama{font-size:14px;font-weight:800;color:var(--navy);line-height:1.35;margin-bottom:8px;}
 .sum-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #edf3f9;font-size:13px;}
@@ -86,8 +93,8 @@ textarea.in{min-height:120px;resize:vertical;}
 .sum-row small{display:block;font-size:11px;}
 .sum-row b{text-align:right;}
 .sum-total{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding:13px;background:var(--b-soft);border-radius:10px;}
-.sum-total span{font-size:13px;font-weight:700;color:var(--b-dark);}
-.sum-total b{font-size:18px;font-weight:800;color:var(--b-dark);font-variant-numeric:tabular-nums;}
+.sum-total span{font-size:13px;font-weight:700;color:var(--muted);}
+.sum-total b{font-size:18px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;}
 .warn{background:#fdeaea;color:var(--red);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px;display:none;}
 .warn.show{display:block;}
 
@@ -120,13 +127,24 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
 .badge.partial{background:var(--purple);}
 .badge.canceled,.badge.refunded,.badge.failed{background:var(--red);}
 
+/* ===== Animasi ringan ===== */
+@keyframes naik{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+#box-order,#box-riwayat,#box-layanan,#box-akun{animation:naik .3s ease;}
+.btn{transition:transform .15s,background .2s,opacity .2s;}
+.btn:active:not(:disabled){transform:scale(.97);}
+.chip{transition:background .2s,color .2s,border-color .2s;}
+.icon-btn{transition:transform .15s;}
+.icon-btn:active{transform:rotate(90deg);}
+
 /* ===== Toast ===== */
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:700;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1000;}
 .toast.show{opacity:1;}
 .toast.err{background:var(--red);}
 
 @media (max-width:400px){
-  .top-brand b{display:none;}
+  .top-brand b{font-size:13px;}
+  .saldo-pill{padding:6px 8px;}
+  .saldo-pill .ic{display:none;}
 }
 </style>
 </head>
@@ -165,6 +183,7 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
       <div><b>FamsssPay</b><span>Panel Sosmed</span></div>
     </div>
     <nav class="nav">
+      <span class="nav-pill" id="nav-pill"></span>
       <button id="nav-order" class="active" onclick="tab('order')">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg>Order
       </button>
@@ -185,7 +204,7 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
     <header class="topbar">
       <div class="top-brand">
         <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp" alt="" onerror="this.style.display='none'">
-        <b>FamsssPay</b>
+        <b>FamsssPay Panel</b>
       </div>
       <h2 id="judul-halaman">Order Baru</h2>
       <div class="top-right">
@@ -417,6 +436,7 @@ function keluar(diam){
   SESSION = '';
   UID = '';
   $('app').classList.add('hide');
+  document.documentElement.classList.remove('auto');
   $('login').classList.remove('hide');
   ulangEmail();
   if(!diam) toast('Sudah keluar');
@@ -444,6 +464,13 @@ async function muatSaldo(){
 }
 
 /* ===== Akun ===== */
+function teksMutasi(x){
+  const c = String(x.informasi_catatan || '').trim();
+  const t = c.toLowerCase();
+  if(t.startsWith('order layanan') || t.startsWith('refund order')) return c;
+  if(t.includes('api') || t.includes('token')) return 'Berhasil isi saldo dari Aplikasi FamsssPay';
+  return 'Berhasil isi saldo dari Admin FamsssPay';
+}
 async function muatAkun(){
   try{
     const j = await api({ action: 'akun' });
@@ -456,7 +483,7 @@ async function muatAkun(){
     $('saldo').textContent = fmtUang(j.saldo);
     const rs = j.riwayat || [];
     $('ak-mutasi').innerHTML = rs.length
-      ? rs.map(x => `<div class="sum-row"><span>${esc(x.informasi_catatan)}<small>${esc(x.tanggal)}</small></span><b>${fmtUang(x.jumlah_dana)}</b></div>`).join('')
+      ? rs.map(x => `<div class="sum-row"><span>${esc(teksMutasi(x))}<small>${esc(x.tanggal)}</small></span><b>${fmtUang(x.jumlah_dana)}</b></div>`).join('')
       : '<div class="hint">Belum ada mutasi saldo.</div>';
   }catch(err){
     toast('Gagal memuat akun: ' + err.message, true);
@@ -464,12 +491,24 @@ async function muatAkun(){
 }
 
 /* ===== Chip platform ===== */
+const IKON = {
+  '': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  'tiktok': '<path d="M16 3c.3 2.3 1.7 4 4 4.3v3.2c-1.5 0-2.9-.5-4-1.3V15a5.5 5.5 0 1 1-5.5-5.5v3.3a2.2 2.2 0 1 0 2.2 2.2V3H16z"/>',
+  'instagram': '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+  'youtube': '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+  'facebook': '<path d="M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5v4h3v7h4v-7h3l1-4h-4V7.5c0-.3.2-.5.5-.5H15z"/>',
+  'telegram': '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+  'twitter': '<path d="M4 4l16 16M20 4L4 20"/>',
+  'shopee': '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  'spotify': '<circle cx="12" cy="12" r="9"/><path d="M7 9.5c3.5-1 7-.7 10 1"/><path d="M7.5 12.5c2.8-.7 5.5-.5 8 .9"/><path d="M8 15.3c2.2-.5 4.2-.3 6.2.7"/>'
+};
 const PLATFORM = [
   ['Semua', ''], ['TikTok', 'tiktok'], ['Instagram', 'instagram'], ['YouTube', 'youtube'],
   ['Facebook', 'facebook'], ['Telegram', 'telegram'], ['Twitter / X', 'twitter'], ['Shopee', 'shopee'], ['Spotify', 'spotify']
 ];
 function bangunChips(){
-  $('chips').innerHTML = PLATFORM.map(p => `<button type="button" class="chip" data-q="${esc(p[1])}">${esc(p[0])}</button>`).join('');
+  const ada = PLATFORM.filter(p => !p[1] || SERVICES.some(s => cocok(s, p[1])));
+  $('chips').innerHTML = ada.map(p => `<button type="button" class="chip" data-q="${esc(p[1])}"><svg class="ic" viewBox="0 0 24 24">${IKON[p[1]] || ''}</svg>${esc(p[0])}</button>`).join('');
   tandaiChip();
 }
 function tandaiChip(){
@@ -487,8 +526,19 @@ $('chips').addEventListener('click', e => {
 /* ===== Layanan ===== */
 async function muatLayanan(){
   try{
-    const j = await api({ action: 'services' });
+    let j = null;
+    try{
+      const c = JSON.parse(localStorage.getItem('spp_layanan') || 'null');
+      if(c && Array.isArray(c.d) && c.d.length && Date.now() - c.t < 600000) j = c.d;
+    }catch(e){}
+    if(!j){
+      j = await api({ action: 'services' });
+      if(Array.isArray(j)){
+        try{ localStorage.setItem('spp_layanan', JSON.stringify({ t: Date.now(), d: j })); }catch(e){}
+      }
+    }
     SERVICES = Array.isArray(j) ? j : [];
+    bangunChips();
     bangunKategori();
     renderDaftarLayanan();
   }catch(err){
@@ -766,11 +816,20 @@ function pilihDariDaftar(id){
 
 /* ===== Tab ===== */
 const JUDUL = { order: 'Order Baru', riwayat: 'Riwayat Order', layanan: 'Daftar Layanan', akun: 'Akun Saya' };
+function posisiPill(){
+  const a = document.querySelector('.nav button.active');
+  const p = $('nav-pill');
+  if(!a || !p) return;
+  p.style.width = a.offsetWidth + 'px';
+  p.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+}
+window.addEventListener('resize', posisiPill);
 function tab(n){
   ['order','riwayat','layanan','akun'].forEach(x => {
     $('nav-' + x).classList.toggle('active', x === n);
     $('box-' + x).classList.toggle('hide', x !== n);
   });
+  posisiPill();
   $('judul-halaman').textContent = JUDUL[n];
   if(n === 'riwayat') renderRiwayat();
   if(n === 'akun') muatAkun();
