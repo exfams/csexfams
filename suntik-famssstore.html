@@ -385,6 +385,8 @@ async function kirimKode(){
   try{
     const r = await api({ action: 'otp_kirim', email: email });
     EMAIL = email;
+    localStorage.setItem('spp_otp_email', email);
+    localStorage.setItem('spp_otp_info', r.pesan || '');
     $('step-email').classList.add('hide');
     $('step-kode').classList.remove('hide');
     $('login-info').textContent = r.pesan || '';
@@ -405,6 +407,8 @@ async function masukKode(){
     UID = String(r.id || '');
     localStorage.setItem('spp_session', SESSION);
     localStorage.setItem('spp_uid', UID);
+    localStorage.removeItem('spp_otp_email');
+    localStorage.removeItem('spp_otp_info');
     $('in-kode').value = '';
     tampilApp();
   }catch(err){
@@ -413,6 +417,9 @@ async function masukKode(){
   $('btn-login').disabled = false;
 }
 function ulangEmail(){
+  localStorage.removeItem('spp_otp_email');
+  localStorage.removeItem('spp_otp_info');
+  EMAIL = '';
   $('step-kode').classList.add('hide');
   $('step-email').classList.remove('hide');
   $('login-err').textContent = '';
@@ -821,7 +828,18 @@ function tab(n){
 }
 
 /* ===== Mulai ===== */
-if(SESSION) tampilApp();
+if(SESSION){
+  tampilApp();
+}else{
+  const emailTersimpan = localStorage.getItem('spp_otp_email');
+  if(emailTersimpan){
+    EMAIL = emailTersimpan;
+    $('in-email').value = emailTersimpan;
+    $('step-email').classList.add('hide');
+    $('step-kode').classList.remove('hide');
+    $('login-info').textContent = localStorage.getItem('spp_otp_info') || '';
+  }
+}
 </script>
 </body>
 </html>
