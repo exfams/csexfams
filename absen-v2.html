@@ -273,7 +273,9 @@ function kirimNtfy({ title, message, tags, priority, click }){
   try{
     fetch(NTFY_SERVER, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      mode: 'no-cors',
+      keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify({
         topic: NTFY_TOPIC,
         title: title || 'Absensi',
