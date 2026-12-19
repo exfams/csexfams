@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2196f3">
-<title>Famssstore - Panel</title>
-<link rel="icon" href="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/20261023_004538.webp">
+<title>order</title>
+<link rel="icon" href="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,6 +21,17 @@ body{background:var(--bg);color:var(--ink);font-family:'Gabarito','Segoe UI',Rob
 button,input,select,textarea{font-family:inherit;}
 .hide{display:none!important;}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+
+/* ===== Login ===== */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--b);}
+.login-box{background:#fff;border-radius:16px;padding:28px 22px 22px;width:100%;max-width:360px;text-align:center;}
+.login-box img{width:80px;height:80px;object-fit:contain;margin-bottom:6px;}
+.login-box h1{font-size:20px;margin:0 0 4px;font-weight:800;color:var(--navy);}
+.login-box p{margin:0 0 18px;color:var(--muted);font-size:13px;}
+.login-box input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;text-align:center;background:#fff;color:var(--ink);margin-bottom:10px;}
+.login-box input:focus{outline:none;border-color:#9db8cf;}
+.login-box .btn{margin-bottom:8px;}
+.login-err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:6px;}
 
 /* ===== Tombol ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border:none;border-radius:10px;background:var(--b);color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
@@ -72,6 +83,7 @@ textarea.in{min-height:120px;resize:vertical;}
 .sum-nama{font-size:14px;font-weight:800;color:var(--navy);line-height:1.35;margin-bottom:8px;}
 .sum-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #edf3f9;font-size:13px;}
 .sum-row span{color:var(--muted);}
+.sum-row small{display:block;font-size:11px;}
 .sum-row b{text-align:right;}
 .sum-total{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding:13px;background:var(--b-soft);border-radius:10px;}
 .sum-total span{font-size:13px;font-weight:700;color:var(--b-dark);}
@@ -120,8 +132,31 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
 </head>
 <body>
 
+<!-- ===== LOGIN ===== -->
+<div id="login">
+  <div class="login-box">
+    <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp" alt="FamsssPay" onerror="this.style.display='none'">
+    <h1>FamsssPay</h1>
+    <p>Masuk dengan akun FamsssPay Anda</p>
+
+    <div id="step-email">
+      <input type="email" id="in-email" placeholder="Email akun FamsssPay" autocomplete="email">
+      <button class="btn full" id="btn-kode" onclick="kirimKode()">Kirim Kode</button>
+    </div>
+
+    <div id="step-kode" class="hide">
+      <input type="text" id="in-kode" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit" autocomplete="one-time-code">
+      <button class="btn full" id="btn-login" onclick="masukKode()">Masuk</button>
+      <button class="btn full abu" onclick="ulangEmail()">Ganti email</button>
+    </div>
+
+    <div class="login-err" id="login-err"></div>
+    <div class="hint" id="login-info"></div>
+  </div>
+</div>
+
 <!-- ===== APLIKASI ===== -->
-<div id="app">
+<div id="app" class="hide">
 <div class="shell">
 
   <aside class="side">
@@ -131,13 +166,16 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
     </div>
     <nav class="nav">
       <button id="nav-order" class="active" onclick="tab('order')">
-        <svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg>Order Baru
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 7H6"/></svg>Order
       </button>
       <button id="nav-riwayat" onclick="tab('riwayat')">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat
       </button>
       <button id="nav-layanan" onclick="tab('layanan')">
         <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>Layanan
+      </button>
+      <button id="nav-akun" onclick="tab('akun')">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Akun
       </button>
     </nav>
     <div class="side-foot">FamsssPay &copy; 2026</div>
@@ -146,7 +184,7 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
   <div class="main">
     <header class="topbar">
       <div class="top-brand">
-        <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/20261023_004538.webp" alt="" onerror="this.style.display='none'">
+        <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp" alt="" onerror="this.style.display='none'">
         <b>FamsssPay</b>
       </div>
       <h2 id="judul-halaman">Order Baru</h2>
@@ -247,6 +285,27 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
         </div>
       </div>
 
+      <!-- AKUN -->
+      <div id="box-akun" class="hide">
+        <div class="card">
+          <h3>Detail akun</h3>
+          <div class="sum-row"><span>Nama</span><b id="ak-nama">-</b></div>
+          <div class="sum-row"><span>Email</span><b id="ak-email">-</b></div>
+          <div class="sum-row"><span>No. HP</span><b id="ak-hp">-</b></div>
+          <div class="sum-row"><span>Status akun</span><b id="ak-status">-</b></div>
+          <div class="sum-row"><span>Terdaftar</span><b id="ak-daftar">-</b></div>
+          <div class="sum-total"><span>Saldo</span><b id="ak-saldo">-</b></div>
+          <button class="btn full merah" onclick="keluar()">Keluar</button>
+        </div>
+        <div class="card">
+          <div class="bar">
+            <h3>Mutasi saldo terakhir</h3>
+            <button class="btn kecil abu" onclick="muatAkun()">Refresh</button>
+          </div>
+          <div id="ak-mutasi"></div>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -258,21 +317,19 @@ table.t-card,.t-card tbody,.t-card tr,.t-card td{display:block;width:100%;}
 /* ===== PENGATURAN: alamat Worker (GANTI) ===== */
 const WORKER_URL = 'https://suntik-famssstore.customer24jamservice.workers.dev';
 
-/* ===== Identitas member bukaOlshop (otomatis) ===== */
-let TOKEN_USER = '{{token_user}}';
-let ID_USER = '{{id_user}}';
-if(!TOKEN_USER || TOKEN_USER.charAt(0) === '{'){
-  const qs = new URLSearchParams(location.search);
-  TOKEN_USER = qs.get('token_user') || '';
-  ID_USER = qs.get('id_user') || '';
-}
-
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const p2 = n => String(n).padStart(2,'0');
+
+let SESSION = localStorage.getItem('spp_session') || '';
+let UID = localStorage.getItem('spp_uid') || '';
+let EMAIL = '';
 let SERVICES = [];
 let riwayat = [];
-try{ riwayat = JSON.parse(localStorage.getItem('smm_riwayat') || '[]') || []; }catch(e){}
+
+function muatRiwayat(){
+  try{ riwayat = JSON.parse(localStorage.getItem('spp_riwayat_' + UID) || '[]') || []; }catch(e){ riwayat = []; }
+}
 
 let timerToast;
 function toast(t, err){
@@ -296,20 +353,85 @@ async function api(body){
   const r = await fetch(WORKER_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ token_user: TOKEN_USER, id_user: ID_USER }, body))
+    body: JSON.stringify(Object.assign({ session: SESSION }, body))
   });
   let j;
   try{ j = await r.json(); }catch(e){ throw new Error('Respon server tidak valid'); }
+  if(r.status === 401){ keluar(true); throw new Error(j.error || 'Sesi berakhir, silakan masuk lagi'); }
   if(j && !Array.isArray(j) && typeof j.error === 'string') throw new Error(j.error);
   return j;
 }
 
+/* ===== Login (kode lewat notifikasi bukaOlshop) ===== */
+async function kirimKode(){
+  const email = $('in-email').value.trim().toLowerCase();
+  if(!email){ $('login-err').textContent = 'Isi email dulu.'; return; }
+  $('btn-kode').disabled = true;
+  $('login-err').textContent = '';
+  try{
+    const r = await api({ action: 'otp_kirim', email: email });
+    EMAIL = email;
+    $('step-email').classList.add('hide');
+    $('step-kode').classList.remove('hide');
+    $('login-info').textContent = r.pesan || '';
+    $('in-kode').focus();
+  }catch(err){
+    $('login-err').textContent = err.message;
+  }
+  $('btn-kode').disabled = false;
+}
+async function masukKode(){
+  const kode = $('in-kode').value.trim();
+  if(!kode){ $('login-err').textContent = 'Isi kode dulu.'; return; }
+  $('btn-login').disabled = true;
+  $('login-err').textContent = '';
+  try{
+    const r = await api({ action: 'otp_cek', email: EMAIL, kode: kode });
+    SESSION = r.session;
+    UID = String(r.id || '');
+    localStorage.setItem('spp_session', SESSION);
+    localStorage.setItem('spp_uid', UID);
+    $('in-kode').value = '';
+    tampilApp();
+  }catch(err){
+    $('login-err').textContent = err.message;
+  }
+  $('btn-login').disabled = false;
+}
+function ulangEmail(){
+  $('step-kode').classList.add('hide');
+  $('step-email').classList.remove('hide');
+  $('login-err').textContent = '';
+  $('login-info').textContent = '';
+  $('in-kode').value = '';
+}
+$('in-email').addEventListener('keydown', e => { if(e.key === 'Enter') kirimKode(); });
+$('in-kode').addEventListener('keydown', e => { if(e.key === 'Enter') masukKode(); });
+
+function keluar(diam){
+  if(!diam && SESSION){
+    fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', session: SESSION }) }).catch(() => {});
+  }
+  localStorage.removeItem('spp_session');
+  localStorage.removeItem('spp_uid');
+  SESSION = '';
+  UID = '';
+  $('app').classList.add('hide');
+  $('login').classList.remove('hide');
+  ulangEmail();
+  if(!diam) toast('Sudah keluar');
+}
+
 /* ===== Mulai aplikasi ===== */
 function tampilApp(){
+  $('login').classList.add('hide');
+  $('app').classList.remove('hide');
+  muatRiwayat();
   muatSaldo();
   bangunChips();
   muatLayanan();
   renderRiwayat();
+  tab('order');
 }
 
 /* ===== Saldo ===== */
@@ -319,6 +441,26 @@ function isiSaldo(j){
 async function muatSaldo(){
   try{ isiSaldo(await api({ action: 'balance' })); }
   catch(err){ $('saldo').textContent = '-'; toast(err.message, true); }
+}
+
+/* ===== Akun ===== */
+async function muatAkun(){
+  try{
+    const j = await api({ action: 'akun' });
+    $('ak-nama').textContent = j.nama || '-';
+    $('ak-email').textContent = j.email || '-';
+    $('ak-hp').textContent = j.hp || '-';
+    $('ak-status').textContent = j.status || '-';
+    $('ak-daftar').textContent = j.daftar || '-';
+    $('ak-saldo').textContent = fmtUang(j.saldo);
+    $('saldo').textContent = fmtUang(j.saldo);
+    const rs = j.riwayat || [];
+    $('ak-mutasi').innerHTML = rs.length
+      ? rs.map(x => `<div class="sum-row"><span>${esc(x.informasi_catatan)}<small>${esc(x.tanggal)}</small></span><b>${fmtUang(x.jumlah_dana)}</b></div>`).join('')
+      : '<div class="hint">Belum ada mutasi saldo.</div>';
+  }catch(err){
+    toast('Gagal memuat akun: ' + err.message, true);
+  }
 }
 
 /* ===== Chip platform ===== */
@@ -491,7 +633,7 @@ async function kirimOrder(){
 /* ===== Riwayat ===== */
 function simpanRiwayat(){
   riwayat = riwayat.slice(0, 500);
-  try{ localStorage.setItem('smm_riwayat', JSON.stringify(riwayat)); }catch(e){}
+  try{ localStorage.setItem('spp_riwayat_' + UID, JSON.stringify(riwayat)); }catch(e){}
 }
 function kelasStatus(st){
   const t = String(st || '').toLowerCase();
@@ -518,7 +660,7 @@ function renderRiwayat(){
   renderStat();
   const tb = $('isi-riwayat');
   if(!riwayat.length){
-    tb.innerHTML = '<tr><td class="kosong">Belum ada order. Buat order pertama di menu Order Baru.</td></tr>';
+    tb.innerHTML = '<tr><td class="kosong">Belum ada order. Buat order pertama di menu Order.</td></tr>';
     return;
   }
   tb.innerHTML = riwayat.map(r => `<tr>
@@ -623,19 +765,20 @@ function pilihDariDaftar(id){
 }
 
 /* ===== Tab ===== */
-const JUDUL = { order: 'Order Baru', riwayat: 'Riwayat Order', layanan: 'Daftar Layanan' };
+const JUDUL = { order: 'Order Baru', riwayat: 'Riwayat Order', layanan: 'Daftar Layanan', akun: 'Akun Saya' };
 function tab(n){
-  ['order','riwayat','layanan'].forEach(x => {
+  ['order','riwayat','layanan','akun'].forEach(x => {
     $('nav-' + x).classList.toggle('active', x === n);
     $('box-' + x).classList.toggle('hide', x !== n);
   });
   $('judul-halaman').textContent = JUDUL[n];
   if(n === 'riwayat') renderRiwayat();
+  if(n === 'akun') muatAkun();
   window.scrollTo(0, 0);
 }
 
 /* ===== Mulai ===== */
-tampilApp();
+if(SESSION) tampilApp();
 </script>
 </body>
 </html>
