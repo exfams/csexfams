@@ -102,7 +102,7 @@ label{display:block;font-size:12.5px;font-weight:700;margin:14px 0 6px;color:var
 <body>
 
 <!-- LOGIN -->
-<div id="login">
+<div id="login" class="hide">
   <div class="login-box">
     <h1>FamsssPay Admin</h1>
     <p>Pantau transaksi & kelola layanan</p>
@@ -261,6 +261,18 @@ async function masuk(){
     PASS = '';
   }
   $('btn-login').disabled = false;
+}
+async function masukOtomatis(){
+  $('app').classList.remove('hide');
+  try{
+    const j = await api({ action: 'admin_load' });
+    mulai(j);
+  }catch(err){
+    PASS = '';
+    $('app').classList.add('hide');
+    $('login').classList.remove('hide');
+    $('login-err').textContent = err.message;
+  }
 }
 $('in-pass').addEventListener('keydown', e => { if(e.key === 'Enter') masuk(); });
 function keluar(){
@@ -480,10 +492,12 @@ async function simpan(){
   $('btn-simpan').disabled = false;
 }
 async function simpanMk(){
-  const v = Number($('in-mk').value);
+  const raw = $('in-mk').value.trim();
+  if(raw === ''){ toast('Markup wajib diisi', true); return; }
+  const v = Number(raw);
   try{
-    await api({ action: 'admin_cfg', markup: v });
-    MARK = v;
+    const r = await api({ action: 'admin_cfg', markup: v });
+    MARK = Number(r.markup);
     const semua = [];
     Object.keys(ACT).forEach(id => { if(IDX[id]) semua.push(IDX[id]); });
     if(semua.length){
@@ -491,7 +505,7 @@ async function simpanMk(){
       semua.forEach(s => { ACT[String(s.service)] = s; });
     }
     renderLayanan();
-    toast('Markup tersimpan, ' + semua.length + ' layanan diperbarui');
+    toast('Markup ' + MARK + '% tersimpan. Panel order update ±1 menit');
   }catch(err){ toast(err.message, true); }
 }
 $('ls').addEventListener('change', e => {
@@ -517,7 +531,9 @@ function tab(n){
 /* ===== Mulai ===== */
 if(PASS){
   $('in-pass').value = PASS;
-  masuk();
+  masukOtomatis();
+}else{
+  $('login').classList.remove('hide');
 }
 </script>
 </body>
