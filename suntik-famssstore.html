@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2196f3">
 <title>Panel Suntik Order</title>
-<script>try{if(localStorage.getItem('spp_session'))document.documentElement.className='auto';}catch(e){}</script>
 <link rel="icon" href="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,10 +20,6 @@ html,body{margin:0;padding:0;}
 body{background:var(--bg);color:var(--ink);font-family:'Gabarito','Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;font-size:14px;}
 button,input,select,textarea{font-family:inherit;}
 .hide{display:none!important;}
-html.auto #login{display:none!important;}
-html.auto #app.hide{display:block!important;}
-html.auto #login{display:none!important;}
-html.auto #app.hide{display:block!important;}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
 
 /* ===== Login ===== */
@@ -436,7 +431,6 @@ function keluar(diam){
   SESSION = '';
   UID = '';
   $('app').classList.add('hide');
-  document.documentElement.classList.remove('auto');
   $('login').classList.remove('hide');
   ulangEmail();
   if(!diam) toast('Sudah keluar');
@@ -526,17 +520,7 @@ $('chips').addEventListener('click', e => {
 /* ===== Layanan ===== */
 async function muatLayanan(){
   try{
-    let j = null;
-    try{
-      const c = JSON.parse(localStorage.getItem('spp_layanan') || 'null');
-      if(c && Array.isArray(c.d) && c.d.length && Date.now() - c.t < 600000) j = c.d;
-    }catch(e){}
-    if(!j){
-      j = await api({ action: 'services' });
-      if(Array.isArray(j)){
-        try{ localStorage.setItem('spp_layanan', JSON.stringify({ t: Date.now(), d: j })); }catch(e){}
-      }
-    }
+    const j = await api({ action: 'services' });
     SERVICES = Array.isArray(j) ? j : [];
     bangunChips();
     bangunKategori();
