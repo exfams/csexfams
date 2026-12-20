@@ -287,31 +287,76 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const dbAbsen = firebase.database();
 
-/* ===== Notifikasi ntfy ===== */
-const NTFY_SERVER = 'https://ntfy.sh';
-const NTFY_TOPIC  = 'absen-ky-fm-x90812m25qwrwuiw23';
-const NTFY_CLICK  = 'https://exfams.web.id/db-absen';
+/* ===== Notifikasi Telegram (HTML -> Cloudflare Worker -> Telegram) ===== */
+const WORKER_URL = 'https://db-absen-fm.famssspay.workers.dev';
+const LINK_DASHBOARD = 'https://exfams.web.id/db-absen';
+const NOTIF_PENDING_KEY = 'notif-pending';
+let notifJalan = false;
 
-function kirimNtfy({ title, message, tags, priority, click }){
+function bacaNotifPending(){
   try{
-    fetch(NTFY_SERVER, {
+    const raw = localStorage.getItem(NOTIF_PENDING_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(err){ return []; }
+}
+function simpanNotifPending(arr){
+  try{ localStorage.setItem(NOTIF_PENDING_KEY, JSON.stringify(arr)); }catch(err){}
+}
+
+async function kirimNotifWorker(item){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try{
+    const res = await fetch(WORKER_URL, {
       method: 'POST',
-      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: item.id, teks: item.teks }),
       keepalive: true,
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({
-        topic: NTFY_TOPIC,
-        title: title || 'Absensi',
-        message: message || '',
-        tags: tags || ['white_check_mark'],
-        priority: priority || 3,
-        click: click || NTFY_CLICK
-      })
-    }).catch(err => console.error('ntfy gagal:', err));
-  }catch(err){
-    console.error('ntfy error:', err);
+      signal: ctrl.signal
+    });
+    if(!res.ok) throw new Error('status ' + res.status);
+  }finally{
+    clearTimeout(timer);
   }
 }
+
+async function prosesNotifPending(){
+  if(notifJalan) return;
+  notifJalan = true;
+  try{
+    let arr = bacaNotifPending();
+    while(arr.length){
+      try{
+        await kirimNotifWorker(arr[0]);
+        arr.shift();
+        simpanNotifPending(arr);
+      }catch(err){
+        console.error('Notif gagal, dicoba lagi nanti:', err);
+        break;
+      }
+    }
+  }finally{
+    notifJalan = false;
+  }
+}
+
+function kirimTelegram(teks){
+  const item = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    teks: teks,
+    ts: Date.now()
+  };
+  const arr = bacaNotifPending();
+  arr.push(item);
+  simpanNotifPending(arr);
+  prosesNotifPending();
+}
+
+window.addEventListener('online', prosesNotifPending);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') prosesNotifPending(); });
+setInterval(prosesNotifPending, 20000);
+prosesNotifPending();
 
 /* Centang kustom kalender (hanya tampilan). Format: 'absen-TAHUN-BULAN': [tanggal, ...] */
 const CENTANG_KUSTOM = {
@@ -1112,13 +1157,12 @@ function cekSelesaiPosting(){
     terapkanKunci(dataHariIniGlobal);
     renderKalenderTampil();
 
-    // Notifikasi ntfy: absen hari ini selesai
-    kirimNtfy({
-      title: `✅ ${NAMA_KARYAWAN} selesai absen`,
-      message: 'Semua 5 link TikTok hari ini sudah dikirim.',
-      tags: ['tada'],
-      priority: 4
-    });
+    // Notifikasi Telegram: absen hari ini selesai
+    kirimTelegram(
+      `✅ <b>${escapeHTML(NAMA_KARYAWAN)}</b> selesai absen\n` +
+      `Semua 5 link TikTok hari ini sudah dikirim.\n\n` +
+      `Cek dashboard : ${LINK_DASHBOARD}`
+    );
 
     const statusEl = document.getElementById('status-posting');
     statusEl.className = 'status-msg ok';
@@ -1195,12 +1239,14 @@ async function kirimLinkCentang(nomor){
     btnCek.style.display = 'none';
     btnHapus.style.display = 'none';
 
-    // Notifikasi ntfy: link terkirim
-    kirimNtfy({
-     title: `Tiktok Post ${info.akun}`,
-      message: `Diupload pada: ${jam} WIB`,
-      tags: ['tiktok']
-    });
+    // Notifikasi Telegram: link terkirim
+    kirimTelegram(
+      `🎵 <b>Tiktok Post ${escapeHTML(info.akun)}</b>\n` +
+      `Nama: ${escapeHTML(NAMA_KARYAWAN)}\n` +
+      `Diupload pada: ${jam} WIB\n` +
+      `${escapeHTML(nilai)}\n\n` +
+      `Cek dashboard : ${LINK_DASHBOARD}`
+    );
 
     // Simpan lokal (instan) + sinkron Telegram di belakang layar; tidak boleh menggagalkan proses
     try{ simpanLinkTersimpan(nomor, nilai, jam); }catch(err){ console.error('Gagal menyimpan state link:', err); }
