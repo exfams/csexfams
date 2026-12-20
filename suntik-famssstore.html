@@ -58,7 +58,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .side{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:50;}
 .brand,.side-foot{display:none;}
 .nav{display:flex;gap:4px;width:100%;position:relative;}
-.nav-pill{position:absolute;top:0;left:0;height:100%;border-radius:10px;background:var(--b-soft);transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1);z-index:0;}
+.nav-pill{position:absolute;top:0;left:0;height:100%;border-radius:10px;background:var(--b-soft);transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1);z-index:0;}
 .nav button{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:none;border-radius:10px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;transition:color .25s;}
 .nav button.active{background:transparent;color:var(--navy);}
 
@@ -199,6 +199,64 @@ select.sel-asli{display:none!important;}
   .saldo-pill .ic{width:16px;height:16px;}
   .saldo-pill b{font-size:12.5px;}
 }
+
+/* ===== Responsive: Tablet (768px ke atas) ===== */
+@media (min-width:768px){
+  .shell{max-width:820px;}
+  .side{max-width:820px;}
+  .content{padding:20px 22px 100px;}
+  .login-box{max-width:420px;padding:34px 30px 26px;}
+  .chips{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));}
+  .order-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+  .order-grid .card{margin-bottom:0;}
+  .stats{grid-template-columns:repeat(4,1fr);gap:10px;}
+  .t-card tbody{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .t-card tbody tr{margin-bottom:0;}
+  .t-card tbody tr:has(td.kosong){grid-column:1/-1;}
+  .bar .in{width:auto;min-width:260px;}
+  .toast{bottom:90px;}
+}
+
+/* ===== Responsive: Desktop (1024px ke atas) ===== */
+@media (min-width:1024px){
+  .shell{max-width:none;margin:0;}
+  .side{left:0;top:0;bottom:0;transform:none;width:250px;max-width:none;display:flex;flex-direction:column;border-top:none;border-right:1px solid var(--line);padding:22px 14px 18px;}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 8px 20px;margin-bottom:14px;border-bottom:1px solid var(--line);}
+  .brand img{width:44px;height:44px;object-fit:contain;border-radius:10px;}
+  .brand b{display:block;font-size:17px;font-weight:800;color:var(--navy);}
+  .brand span{display:block;font-size:12px;color:var(--muted);font-weight:600;}
+  .side-foot{display:block;margin-top:auto;padding:14px 8px 0;font-size:12px;color:var(--muted);}
+  .nav{flex-direction:column;gap:6px;}
+  .nav-pill{width:100%;}
+  .nav button{flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;font-size:14px;}
+  .main{margin-left:250px;}
+  .topbar{padding:14px 28px;}
+  .top-brand{display:none;}
+  .topbar h2{display:block;margin:0;font-size:19px;font-weight:800;color:#fff;}
+  .saldo-pill{padding:8px 14px;}
+  .saldo-pill b{font-size:14.5px;}
+  .content{max-width:1200px;margin:0 auto;padding:26px 28px 40px;}
+  .card{padding:20px;}
+  .order-grid{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:18px;}
+  .order-grid .sum{position:sticky;top:84px;}
+  .chips{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));}
+  .toast{bottom:30px;left:calc(50% + 125px);}
+
+  .scroll,.tabel-layanan{overflow-x:auto;}
+  table.t-card{display:table;width:100%;border-collapse:collapse;}
+  .t-card thead{display:table-header-group;}
+  .t-card tbody{display:table-row-group;width:auto;}
+  .t-card tr{display:table-row;width:auto;}
+  .t-card th{padding:10px 12px;text-align:left;font-size:12px;font-weight:800;color:var(--muted);border-bottom:2px solid var(--line);white-space:nowrap;}
+  .t-card tbody tr{border:none;border-radius:0;padding:0;margin:0;background:transparent;}
+  .t-card tbody tr:hover{background:var(--b-soft);}
+  .t-card td{display:table-cell;width:auto;padding:11px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid #edf3f9;}
+  .t-card td::before{display:none;}
+  .t-card td.link{max-width:220px;}
+  .t-card td.aksi{white-space:nowrap;text-align:right;border-bottom:1px solid #edf3f9;}
+  .t-card td.aksi .btn{flex:none;margin-left:6px;}
+  .t-card td.kosong{display:table-cell;text-align:center;}
+}
 </style>
 </head>
 <body>
@@ -232,7 +290,7 @@ select.sel-asli{display:none!important;}
 
   <aside class="side">
     <div class="brand">
-      <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/20261023_004538.webp" alt="FamsssPay" onerror="this.style.display='none'">
+      <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp" alt="FamsssPay" onerror="this.style.display='none'">
       <div><b>FamsssPay</b><span>Panel</span></div>
     </div>
     <nav class="nav">
@@ -350,7 +408,7 @@ select.sel-asli{display:none!important;}
           </div>
           <div class="tabel-layanan">
             <table class="t-card">
-              <thead><tr><th>ID</th><th>Nama</th><th>Kategori</th><th>Harga/1000</th><th>Min</th><th>Max</th><th></th></tr></thead>
+              <thead><tr><th>ID</th><th>Nama</th><th>Kategori</th><th>Harga/1000</th><th>Min - Max</th><th></th></tr></thead>
               <tbody id="isi-layanan"></tbody>
             </table>
           </div>
@@ -951,7 +1009,7 @@ function renderRiwayat(){
   renderStat();
   const tb = $('isi-riwayat');
   if(!riwayat.length){
-    tb.innerHTML = '<tr><td class="kosong">Belum ada order. Buat order pertama di menu Order.</td></tr>';
+    tb.innerHTML = '<tr><td class="kosong" colspan="9">Belum ada order. Buat order pertama di menu Order.</td></tr>';
     return;
   }
   tb.innerHTML = riwayat.map(r => `<tr>
@@ -1039,7 +1097,7 @@ function renderDaftarLayanan(){
         <td data-label="Min - Max">${Number(s.min).toLocaleString('id-ID')} - ${Number(s.max).toLocaleString('id-ID')}</td>
         <td class="aksi"><button class="btn kecil abu" onclick="pilihDariDaftar('${esc(s.service)}')">Pilih</button></td>
       </tr>`).join('')
-    : '<tr><td class="kosong">Layanan tidak ditemukan.</td></tr>';
+    : '<tr><td class="kosong" colspan="6">Layanan tidak ditemukan.</td></tr>';
 }
 $('in-cari2').addEventListener('input', renderDaftarLayanan);
 
@@ -1062,8 +1120,15 @@ function posisiPill(){
   const a = document.querySelector('.nav button.active');
   const p = $('nav-pill');
   if(!a || !p) return;
-  p.style.width = a.offsetWidth + 'px';
-  p.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+  if(window.matchMedia('(min-width:1024px)').matches){
+    p.style.width = '100%';
+    p.style.height = a.offsetHeight + 'px';
+    p.style.transform = 'translateY(' + a.offsetTop + 'px)';
+  }else{
+    p.style.width = a.offsetWidth + 'px';
+    p.style.height = '100%';
+    p.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+  }
 }
 window.addEventListener('resize', posisiPill);
 function tab(n){
