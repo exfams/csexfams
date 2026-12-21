@@ -74,7 +74,8 @@ img,a,span,div,p{-webkit-user-drag:none;pointer-events:auto;}
 /* Tombol Panel Suntik */
 .btn-panel{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 16px;padding:14px 16px;background:#2196f3;color:#fff;border-radius:12px;text-decoration:none;font-weight:800;font-size:14px;transition:transform .15s,background .2s;}
 .btn-panel:active{transform:scale(.98);background:#1769aa;}
-.btn-panel .ikon-sosmed{display:flex;gap:7px;font-size:16px;}
+.btn-panel .ikon-sosmed{display:flex;align-items:center;}
+.btn-panel .ikon-sosmed img{width:30px;height:30px;border-radius:8px;object-fit:cover;display:block;}
 .panel-full{position:fixed;inset:0;z-index:1200;background:var(--paper);display:none;flex-direction:column;}
 .panel-full.show{display:flex;}
 .panel-full-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#2196f3;color:#fff;font-weight:800;font-size:15px;}
@@ -195,9 +196,8 @@ img,a,span,div,p{-webkit-user-drag:none;pointer-events:auto;}
   </div>
 
   <a class="btn-panel" href="https://exfams.web.id/suntik-famssstore" onclick="return bukaPanel(this.href)">
-    <span class="ikon-sosmed"><i class="fa-brands fa-tiktok"></i><i class="fa-brands fa-instagram"></i><i class="fa-brands fa-youtube"></i></span>
+        <span class="ikon-sosmed"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/1000663296.webp" alt="Logo FM"></span>
     Panel Suntik FM
-  </a>
 
   <div class="panel-viewport">
   <!-- FORM POSTING -->
