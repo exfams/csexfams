@@ -56,8 +56,8 @@ button{ cursor:pointer; }
 .icon-btn{ width:40px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,.65); background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; }
 .icon-btn.on{ background:#fff; color:var(--primary); border-color:#fff; }
 
-.layout{ flex:1; display:grid; grid-template-columns:380px 1fr; min-height:0; }
-.list-pane{ background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+.layout{ flex:1; display:grid; grid-template-columns:clamp(300px,34vw,380px) minmax(0,1fr); min-height:0; min-width:0; }
+.list-pane{ background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; min-width:0; }
 .tabs{ display:flex; gap:6px; padding:12px 12px 8px; }
 .tab{ flex:1; border:1px solid var(--border); background:#fff; border-radius:8px; padding:9px 6px; font-size:13px; font-weight:700; color:var(--muted); }
 .tab.active{ border-color:var(--primary); background:var(--soft); color:var(--primary); }
@@ -80,25 +80,25 @@ button{ cursor:pointer; }
 .empty{ text-align:center; color:var(--muted); padding:48px 20px; font-size:13px; line-height:1.6; }
 .empty i{ display:block; font-size:30px; margin-bottom:10px; color:var(--border); }
 
-.detail-pane{ overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:20px; min-width:0; }
+.detail-pane{ overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:20px; min-width:0; }
 .d-head{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
 .d-title{ flex:1; min-width:0; }
-.d-kode{ font-size:18px; font-weight:800; color:var(--ink); }
+.d-kode{ font-size:18px; font-weight:800; color:var(--ink); overflow-wrap:anywhere; }
 .d-time{ font-size:12px; color:var(--muted); margin-top:2px; }
 .btn-back{ display:none; width:40px; height:40px; border-radius:8px; border:1px solid var(--border); background:#fff; color:var(--ink); align-items:center; justify-content:center; }
 .badge{ font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; border:1px solid var(--primary); }
 .badge.wait{ background:var(--soft); color:var(--primary); }
 .badge.late{ background:var(--primary); color:#fff; }
 .badge.ok{ background:#fff; color:var(--primary); }
-.card{ background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; max-width:760px; }
+.card{ background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; max-width:760px; min-width:0; width:100%; }
 .card h4{ font-size:14px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:7px; }
 .card h4 i{ color:var(--primary); }
 .row{ display:flex; gap:9px; margin-bottom:8px; font-size:13px; }
 .row:last-child{ margin-bottom:0; }
-.row i{ width:15px; padding-top:3px; color:var(--muted); font-size:12px; }
+.row i{ width:15px; flex:0 0 15px; padding-top:3px; color:var(--muted); font-size:12px; }
 .row .lbl{ color:var(--muted); font-weight:600; min-width:82px; flex:0 0 auto; }
-.row .val{ word-break:break-word; line-height:1.5; }
-.msg{ white-space:pre-wrap; word-break:break-word; line-height:1.65; font-size:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.row .val{ flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; line-height:1.5; }
+.msg{ white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; max-width:100%; line-height:1.65; font-size:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; padding:12px; }
 .muted{ color:var(--muted); font-size:13px; }
 .muted.small{ font-size:12px; margin-top:10px; }
 .photo-slot{ margin-top:12px; }
@@ -138,7 +138,7 @@ button{ cursor:pointer; }
   .stats::-webkit-scrollbar{ display:none; }
   .stat{ font-size:12px; padding:4px 10px; flex:0 0 auto; }
 
-  .layout{ grid-template-columns:1fr; }
+  .layout{ grid-template-columns:minmax(0,1fr); }
   .list-pane{ border-right:none; }
   .tab{ padding:11px 6px; }
   .search input{ font-size:16px; }
