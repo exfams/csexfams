@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2196f3">
+<title>Admin Komplain</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  --primary:#2196f3;
+  --soft:rgba(33,150,243,.1);
+  --ink:#1c1c1c; --text:#333; --muted:#757575; --border:#e0e0e0; --bg:#f5f5f5; --field:#fafafa;
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html,body{ height:100%; }
+body{ font-family:'Gabarito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); font-size:14px; -webkit-tap-highlight-color:transparent; }
+button,input,textarea{ font-family:inherit; }
+button{ cursor:pointer; }
+:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+
+/* LOGIN */
+.login-wrap{ min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.login-card{ width:100%; max-width:380px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:24px; }
+.login-card h1{ font-size:20px; color:var(--ink); margin-bottom:4px; }
+.login-card .sub{ font-size:13px; color:var(--muted); margin-bottom:18px; }
+.field{ margin-bottom:12px; }
+.field label{ display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px; }
+.field input,.field textarea{ width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:8px; background:var(--field); font-size:14px; color:var(--text); outline:none; }
+.field textarea{ resize:vertical; min-height:110px; line-height:1.55; }
+.field input:focus,.field textarea:focus{ border-color:var(--primary); background:#fff; }
+.err-box{ background:var(--soft); color:var(--ink); border-left:3px solid var(--primary); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-bottom:12px; line-height:1.5; word-break:break-all; }
+.remember{ display:flex; align-items:center; gap:8px; margin:2px 0 14px; font-size:13px; font-weight:600; cursor:pointer; user-select:none; }
+.remember input{ width:18px; height:18px; accent-color:var(--primary); cursor:pointer; }
+
+/* BUTTON */
+.btn{ border:1px solid var(--primary); border-radius:8px; padding:11px 16px; font-size:14px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#fff; background:var(--primary); }
+.btn:active{ opacity:.85; }
+.btn:disabled{ background:#bdbdbd; border-color:#bdbdbd; color:#fff; cursor:not-allowed; }
+.btn.block{ width:100%; }
+.btn.ok{ background:var(--primary); }
+.btn.ghost{ background:#fff; color:var(--primary); }
+.btn.danger{ background:#fff; color:var(--ink); border-color:#bdbdbd; }
+.btn.sm{ padding:8px 12px; font-size:13px; }
+
+/* APP */
+.app{ display:flex; flex-direction:column; height:100dvh; }
+.top{ flex:0 0 auto; display:flex; align-items:center; gap:14px; padding:10px 16px; background:var(--primary); }
+.top .brand{ display:flex; align-items:center; gap:9px; font-weight:800; color:#fff; font-size:15px; }
+.top .brand i{ width:32px; height:32px; border-radius:8px; background:#fff; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.stat{ background:#fff; border:1px solid #fff; border-radius:999px; padding:5px 11px; font-size:12px; font-weight:700; color:var(--ink); white-space:nowrap; }
+.stat b{ color:var(--primary); }
+.icon-btn{ width:40px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,.65); background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.icon-btn.on{ background:#fff; color:var(--primary); border-color:#fff; }
+
+.layout{ flex:1; display:grid; grid-template-columns:380px 1fr; min-height:0; }
+.list-pane{ background:#fff; border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+.tabs{ display:flex; gap:6px; padding:12px 12px 8px; }
+.tab{ flex:1; border:1px solid var(--border); background:#fff; border-radius:8px; padding:9px 6px; font-size:13px; font-weight:700; color:var(--muted); }
+.tab.active{ border-color:var(--primary); background:var(--soft); color:var(--primary); }
+.search{ padding:0 12px 10px; }
+.search input{ width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--field); font-size:14px; outline:none; }
+.search input:focus{ border-color:var(--primary); background:#fff; }
+#list{ flex:1; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; border-top:1px solid var(--border); }
+.item{ display:flex; gap:11px; padding:12px 14px; border-bottom:1px solid var(--border); cursor:pointer; content-visibility:auto; contain-intrinsic-size:auto 72px; }
+.item.sel{ background:var(--soft); }
+.av{ flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; border:1px solid var(--primary); }
+.av.wait{ background:var(--soft); color:var(--primary); }
+.av.late{ background:var(--primary); color:#fff; }
+.av.ok{ background:#fff; color:var(--primary); }
+.im{ flex:1; min-width:0; }
+.l1{ display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.l1 b{ font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.l1 .t{ font-size:11px; color:var(--muted); white-space:nowrap; }
+.l2{ font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tag{ display:inline-block; margin-top:5px; font-size:11px; font-weight:700; color:var(--primary); background:var(--soft); border-radius:999px; padding:2px 8px; }
+.empty{ text-align:center; color:var(--muted); padding:48px 20px; font-size:13px; line-height:1.6; }
+.empty i{ display:block; font-size:30px; margin-bottom:10px; color:var(--border); }
+
+.detail-pane{ overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:20px; min-width:0; }
+.d-head{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.d-title{ flex:1; min-width:0; }
+.d-kode{ font-size:18px; font-weight:800; color:var(--ink); }
+.d-time{ font-size:12px; color:var(--muted); margin-top:2px; }
+.btn-back{ display:none; width:40px; height:40px; border-radius:8px; border:1px solid var(--border); background:#fff; color:var(--ink); align-items:center; justify-content:center; }
+.badge{ font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; border:1px solid var(--primary); }
+.badge.wait{ background:var(--soft); color:var(--primary); }
+.badge.late{ background:var(--primary); color:#fff; }
+.badge.ok{ background:#fff; color:var(--primary); }
+.card{ background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; max-width:760px; }
+.card h4{ font-size:14px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:7px; }
+.card h4 i{ color:var(--primary); }
+.row{ display:flex; gap:9px; margin-bottom:8px; font-size:13px; }
+.row:last-child{ margin-bottom:0; }
+.row i{ width:15px; padding-top:3px; color:var(--muted); font-size:12px; }
+.row .lbl{ color:var(--muted); font-weight:600; min-width:82px; flex:0 0 auto; }
+.row .val{ word-break:break-word; line-height:1.5; }
+.msg{ white-space:pre-wrap; word-break:break-word; line-height:1.65; font-size:14px; background:var(--field); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.muted{ color:var(--muted); font-size:13px; }
+.muted.small{ font-size:12px; margin-top:10px; }
+.photo-slot{ margin-top:12px; }
+.photo-slot:empty{ display:none; }
+.shot{ max-width:100%; max-height:320px; border-radius:8px; border:1px solid var(--border); cursor:pointer; display:block; margin-bottom:8px; }
+.chips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.chip{ border:1px solid var(--border); background:var(--field); color:var(--text); font-size:12px; font-weight:600; padding:7px 11px; border-radius:999px; }
+.chip:active{ border-color:var(--primary); color:var(--primary); background:var(--soft); }
+.actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.actions.main .btn{ flex:1; min-width:150px; }
+.actions.sub{ justify-content:flex-end; margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); }
+.placeholder{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); text-align:center; gap:10px; }
+.placeholder i{ font-size:42px; color:var(--border); }
+
+.toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 16px; border-radius:8px; font-size:13px; opacity:0; visibility:hidden; z-index:999; pointer-events:none; max-width:90%; display:flex; align-items:center; gap:9px; line-height:1.5; }
+.toast.show{ opacity:1; visibility:visible; }
+.toast.ok,.toast.err{ background:var(--primary); }
+.modal{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:500; align-items:center; justify-content:center; }
+.modal.show{ display:flex; }
+.modal img{ max-width:92vw; max-height:88vh; border-radius:8px; }
+.modal .x{ position:absolute; top:16px; right:18px; width:40px; height:40px; border-radius:50%; border:none; background:rgba(255,255,255,.2); color:#fff; display:flex; align-items:center; justify-content:center; }
+
+/* DIALOG KONFIRMASI */
+.cfm{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:600; align-items:center; justify-content:center; padding:20px; }
+.cfm.show{ display:flex; }
+.cfm-box{ background:#fff; border-radius:12px; padding:20px; width:100%; max-width:340px; }
+.cfm-msg{ font-size:14px; color:var(--ink); line-height:1.6; margin-bottom:16px; font-weight:600; }
+.cfm-act{ display:flex; gap:8px; }
+.cfm-act .btn{ flex:1; }
+
+@media(max-width:820px){
+  .top{ flex-wrap:wrap; gap:8px; padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px; }
+  .top .brand{ font-size:14px; }
+  .top .brand i{ width:28px; height:28px; font-size:12px; }
+  .top .right{ margin-left:auto; }
+  .stats{ order:3; width:100%; margin-left:0; flex-wrap:nowrap; overflow-x:auto; gap:6px; scrollbar-width:none; }
+  .stats::-webkit-scrollbar{ display:none; }
+  .stat{ font-size:12px; padding:4px 10px; flex:0 0 auto; }
+
+  .layout{ grid-template-columns:1fr; }
+  .list-pane{ border-right:none; }
+  .tab{ padding:11px 6px; }
+  .search input{ font-size:16px; }
+  .item{ padding:12px; }
+
+  .detail-pane{ display:none; padding:0 12px calc(env(safe-area-inset-bottom,0px) + 90px); }
+  .layout.show-detail .list-pane{ display:none; }
+  .layout.show-detail .detail-pane{ display:block; }
+  .btn-back{ display:flex; }
+  .d-head{ position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 0; margin-bottom:6px; }
+
+  .card{ padding:14px; max-width:none; }
+  .field input,.field textarea{ font-size:16px; }
+  .shot{ max-height:240px; }
+
+  .chips{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{ white-space:nowrap; flex:0 0 auto; }
+
+  .actions.main{ position:fixed; left:0; right:0; bottom:0; z-index:20; margin:0; padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px); background:#fff; border-top:1px solid var(--border); }
+  .actions.main .btn{ width:100%; padding:14px; font-size:15px; }
+  .toast{ bottom:90px; }
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT (loading saat mengecek login tersimpan) -->
+<div class="login-wrap" id="bootView">
+  <i class="fa-solid fa-circle-notch fa-spin" style="font-size:28px;color:#2196F3;"></i>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginView" hidden>
+  <form class="login-card" id="loginForm">
+    <h1>Admin Komplain</h1>
+    <div class="sub">Masuk untuk membalas komplain transaksi.</div>
+    <div class="err-box" id="loginErr" hidden></div>
+    <div class="field"><label>Email Admin</label><input type="text" id="lEmail" autocomplete="username" inputmode="email"></div>
+    <div class="field"><label>Password</label><input type="password" id="lPass" autocomplete="current-password"></div>
+    <label class="remember"><input type="checkbox" id="lRemember" checked> Login 30 hari</label>
+    <button class="btn block" id="btnLogin" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Masuk</button>
+  </form>
+</div>
+
+<!-- APP -->
+<div class="app" id="appView" hidden>
+  <header class="top">
+    <div class="brand"><i class="fa-solid fa-headset"></i> Admin Komplain</div>
+    <div class="stats">
+      <span class="stat">Diproses <b id="stProses">0</b></span>
+      <span class="stat warn">Lewat 20 mnt <b id="stLate">0</b></span>
+      <span class="stat">Selesai hari ini <b id="stDone">0</b></span>
+    </div>
+    <div class="right" style="display:flex;gap:8px;">
+      <button class="icon-btn" id="btnSound" title="Suara notifikasi"><i class="fa-solid fa-volume-high"></i></button>
+      <button class="icon-btn" id="btnLogout" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <aside class="list-pane">
+      <div class="tabs">
+        <button class="tab active" data-f="proses">Diproses</button>
+        <button class="tab" data-f="selesai">Selesai</button>
+        <button class="tab" data-f="all">Semua</button>
+      </div>
+      <div class="search"><input type="text" id="q" placeholder="Cari kode, nama, email, pesan..."></div>
+      <div id="list"></div>
+    </aside>
+    <section class="detail-pane" id="detailPane">
+      <div id="detail"></div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="cfm" id="cfm">
+  <div class="cfm-box">
+    <div class="cfm-msg" id="cfmMsg"></div>
+    <div class="cfm-act">
+      <button class="btn ghost" id="cfmNo" type="button">Batal</button>
+      <button class="btn ok" id="cfmYes" type="button">Ya, Lanjut</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="modal" onclick="this.classList.remove('show')">
+  <span class="x"><i class="fa-solid fa-xmark"></i></span>
+  <img id="modalImg" src="" alt="">
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ═══════════ KONFIGURASI FIREBASE (ISI DENGAN PUNYAMU) ═══════════ */
+const FIREBASE_CONFIG = {
+  apiKey            : "AIzaSyDko8xi36vjGzS-e26_dCjOuDLkZWeDesU",
+  authDomain        : "kpl-db.firebaseapp.com",
+  databaseURL       : "https://kpl-db-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId         : "kpl-db",
+  storageBucket     : "kpl-db.firebasestorage.app",
+  messagingSenderId : "858412606479",
+  appId             : "1:858412606479:web:808b199211774bdd052f7a"
+};
+
+/* ═══════════ KONFIGURASI NTFY (NOTIF KE HP) ═══════════ */
+const NTFY_ENABLED = true;
+const NTFY_SERVER  = 'https://ntfy.sh';
+const NTFY_TOPIC   = 'admin-komplain-x7k2m9qpw4zr83vb';
+
+/* ═══════════ WORKER NOTIF HP USER (bukaOlshop) ═══════════ */
+const WORKER_URL = 'https://kpl-fm-plain.famssspay.workers.dev';
+
+function notifUserSelesai(kode){
+  if(!WORKER_URL) return;
+  fetch(WORKER_URL, {
+    method : 'POST',
+    headers: { 'Content-Type':'application/json' },
+    body   : JSON.stringify({ kode })
+  }).then(r=>r.json()).then(d=>{
+    if(d && d.ok === false) toast('Notif HP user gagal: '+(d.error||'-'),'err','fa-triangle-exclamation',5000);
+  }).catch(()=>{
+    toast('Notif HP user gagal terkirim.','err','fa-triangle-exclamation',5000);
+  });
+}
+
+function sendNtfy(item){
+  if(!NTFY_ENABLED || !NTFY_TOPIC) return;
+  try{
+    fetch(NTFY_SERVER, {
+      method : 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body   : JSON.stringify({
+        topic   : NTFY_TOPIC,
+        title   : 'Komplain Baru #' + (item.kode || ''),
+        message : (item.nama || 'User') + ' (' + (item.membership || '-') + ')\n' + String(item.pesan || '').slice(0,200),
+        priority: 4,
+        tags    : ['rotating_light'],
+        click   : location.href
+      })
+    }).catch(()=>{});
+  }catch(e){}
+}
+
+/* Template balasan cepat — bebas diedit */
+const TEMPLATES = [
+  { label:'Transaksi berhasil', text:'Halo, komplain kamu sudah kami cek dan transaksinya berhasil diproses. Terima kasih sudah menunggu.' },
+  { label:'Saldo dikembalikan', text:'Mohon maaf atas kendalanya. Saldo sudah kami kembalikan ke akun kamu, silakan dicek kembali.' },
+  { label:'Minta bukti lagi',   text:'Mohon kirimkan ulang screenshot bukti transaksi yang lebih jelas ya, supaya bisa kami cek lebih lanjut.' },
+  { label:'Masih diproses',     text:'Transaksi masih dalam proses di sistem provider. Mohon tunggu maksimal 1x24 jam ya.' }
+];
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth();
+const db   = firebase.database();
+const TS   = firebase.database.ServerValue.TIMESTAMP;
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+async function setPersist(remember){
+  const P = firebase.auth.Auth.Persistence;
+  const order = remember ? [P.LOCAL, P.SESSION, P.NONE] : [P.SESSION, P.NONE];
+  for(const p of order){
+    try{ await auth.setPersistence(p); break; }catch(e){}
+  }
+  if(remember) store.set('adm_login_exp', String(Date.now() + 30*24*60*60*1000));
+  else store.del('adm_login_exp');
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const safeImg = v => (typeof v==='string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : '';
+
+let ITEMS = {};
+let prevKeys = null;
+let filter = 'proses';
+let q = '';
+let selected = null;
+let detailDone = false;
+let listRef = null;
+let fotoRef = null, fotoCb = null;
+let replyPhotoB64 = null, replyPhotoChanged = false;
+let soundOn = store.get('adm_sound') !== '0';
+let tickTmr = null;
+
+/* ═══════════ HELPER ═══════════ */
+function toast(msg, type='', icon='fa-circle-info', dur=3500){
+  const el = $('toast');
+  el.innerHTML = '<i class="fa-solid '+icon+'"></i><span>'+esc(msg)+'</span>';
+  el.className = 'toast show '+type;
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.className='toast'; }, dur);
+}
+function fmt(ts){
+  if(!ts) return '-';
+  const d = new Date(Number(ts));
+  return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+function ago(ts){
+  const m = Math.floor((Date.now()-Number(ts||0))/60000);
+  if(m<1) return 'baru saja';
+  if(m<60) return m+' mnt lalu';
+  const h = Math.floor(m/60);
+  if(h<24) return h+' jam lalu';
+  return Math.floor(h/24)+' hari lalu';
+}
+function openModal(src){ if(!src) return; $('modalImg').src = src; $('modal').classList.add('show'); }
+
+function askConfirm(msg, yesLabel, danger){
+  return new Promise(resolve=>{
+    const box = $('cfm'), yes = $('cfmYes'), no = $('cfmNo');
+    $('cfmMsg').textContent = msg;
+    yes.textContent = yesLabel || 'Ya, Lanjut';
+    yes.className = 'btn ' + (danger ? 'danger' : 'ok');
+    const done = v=>{
+      box.classList.remove('show');
+      yes.onclick = null; no.onclick = null;
+      resolve(v);
+    };
+    yes.onclick = ()=>done(true);
+    no.onclick  = ()=>done(false);
+    box.classList.add('show');
+  });
+}
+
+function fileToB64(file, maxSide=1000, quality=0.7){
+  return new Promise((resolve,reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async ()=>{
+      try{
+        if(img.decode){ try{ await img.decode(); }catch(e){} }
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if(!w || !h) throw new Error('Foto tidak dapat dibaca.');
+        const s = Math.min(1, maxSide/Math.max(w,h));
+        w = Math.round(w*s); h = Math.round(h*s);
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        const out = cv.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(url);
+        resolve(out);
+      }catch(e){
+        URL.revokeObjectURL(url);
+        reject(new Error('Foto tidak dapat dibaca.'));
+      }
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('Foto tidak dapat dibaca.')); };
+    img.src = url;
+  });
+}
+
+function beep(){
+  if(!soundOn) return;
+  try{
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.25, ac.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+.55);
+    o.start(); o.stop(ac.currentTime+.55);
+  }catch(e){}
+}
+function notifyNew(item, count){
+  beep();
+  const t = count>1 ? count+' komplain baru masuk' : 'Komplain baru dari '+(item.nama||'user');
+  toast(t,'ok','fa-bell',5000);
+  if('Notification' in window && Notification.permission==='granted'){
+    try{ new Notification(t,{ body:String(item.pesan||'').slice(0,120) }); }catch(e){}
+  }
+}
+function refreshSoundBtn(){
+  const b = $('btnSound');
+  b.classList.toggle('on', soundOn);
+  b.innerHTML = '<i class="fa-solid '+(soundOn?'fa-volume-high':'fa-volume-xmark')+'"></i>';
+}
+
+/* ═══════════ AUTH ═══════════ */
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const email = $('lEmail').value.trim();
+  const pass  = $('lPass').value;
+  $('loginErr').hidden = true;
+  if(!email || !pass){ showLoginErr('Email dan password wajib diisi.'); return; }
+  try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+  $('btnLogin').disabled = true;
+  const remember = $('lRemember').checked;
+  try{
+    await setPersist(remember);
+    await auth.signInWithEmailAndPassword(email, pass);
+  }catch(err){
+    const map = {
+      'auth/invalid-credential':'Email atau password salah.',
+      'auth/wrong-password':'Email atau password salah.',
+      'auth/user-not-found':'Email atau password salah.',
+      'auth/invalid-email':'Format email tidak valid.',
+      'auth/too-many-requests':'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+      'auth/network-request-failed':'Koneksi internet bermasalah.'
+    };
+    showLoginErr(map[err.code] || ('Gagal masuk: '+(err.message||err.code)));
+  }
+  $('btnLogin').disabled = false;
+});
+function showLoginErr(m){ const el=$('loginErr'); el.textContent=m; el.hidden=false; }
+
+auth.onAuthStateChanged(async u=>{
+  if(!u){ showLogin(); return; }
+
+  const exp = Number(store.get('adm_login_exp') || 0);
+  if(exp && Date.now() > exp){
+    store.del('adm_login_exp');
+    await auth.signOut();
+    showLoginErr('Masa login 30 hari sudah habis. Silakan masuk lagi.');
+    return;
+  }
+
+  let isAdmin = false;
+  let netErr  = false;
+  try{
+    const s = await db.ref('admins/'+u.uid).once('value');
+    isAdmin = (s.val()===true);
+  }catch(e){
+    netErr = !/permission/i.test((e.code||'')+' '+(e.message||''));
+  }
+
+  if(isAdmin || netErr){ showApp(); return; }
+
+  showLoginErr('Akun ini belum terdaftar sebagai admin. UID: '+u.uid);
+  await auth.signOut();
+});
+
+function showLogin(){
+  stopListen();
+  $('bootView').hidden = true;
+  $('appView').hidden = true;
+  $('loginView').hidden = false;
+}
+function showApp(){
+  $('bootView').hidden = true;
+  $('loginView').hidden = true;
+  $('appView').hidden = false;
+  $('loginErr').hidden = true;
+  refreshSoundBtn();
+  startListen();
+  clearInterval(tickTmr);
+  tickTmr = setInterval(()=>{ renderList(); updateStats(); }, 30000);
+}
+$('btnLogout').addEventListener('click', async ()=>{
+  if(await askConfirm('Keluar dari dashboard admin?','Ya, Keluar')){
+    store.del('adm_login_exp');
+    auth.signOut();
+  }
+});
+$('btnSound').addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  store.set('adm_sound', soundOn?'1':'0');
+  refreshSoundBtn();
+  if(soundOn) beep();
+});
+
+/* ═══════════ REALTIME LIST ═══════════ */
+function startListen(){
+  stopListen();
+  prevKeys = null;
+  listRef = db.ref('komplain').orderByChild('waktu').limitToLast(100);
+  listRef.on('value', snap=>{
+    const v = snap.val() || {};
+    Object.keys(v).forEach(k=>{
+      if(!v[k] || typeof v[k]!=='object'){ delete v[k]; return; }
+      v[k].kode = k;
+    });
+    const keys = Object.keys(v);
+    if(prevKeys){
+      const fresh = keys.filter(k=>!prevKeys.has(k) && v[k].status!=='selesai');
+      if(fresh.length){
+        notifyNew(v[fresh[0]], fresh.length);
+      }
+    }
+    prevKeys = new Set(keys);
+    ITEMS = v;
+    renderList();
+    updateStats();
+    if(selected){
+      if(!ITEMS[selected]){ closeDetail(); }
+      else if((ITEMS[selected].status==='selesai') !== detailDone){ renderDetail(); }
+    }
+  }, err=>{
+    toast('Gagal membaca data: '+(err.message||err.code),'err','fa-triangle-exclamation',6000);
+  });
+}
+function stopListen(){
+  try{ if(listRef) listRef.off(); }catch(e){}
+  listRef = null;
+  detachFoto();
+  clearInterval(tickTmr);
+  ITEMS = {}; selected = null;
+}
+
+function updateStats(){
+  const arr = Object.values(ITEMS);
+  const now = Date.now();
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  const proses = arr.filter(x=>x.status!=='selesai');
+  const late = proses.filter(x=>now-Number(x.waktu||0) > 20*60000).length;
+  const done = arr.filter(x=>x.status==='selesai' && Number(x.selesaiWaktu||0) >= d0.getTime()).length;
+  $('stProses').textContent = proses.length;
+  $('stLate').textContent = late;
+  $('stDone').textContent = done;
+  document.title = (proses.length ? '('+proses.length+') ' : '') + 'Admin Komplain';
+}
+
+document.querySelectorAll('.tab').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    filter = b.dataset.f;
+    renderList();
+  });
+});
+$('q').addEventListener('input', e=>{ q = e.target.value.trim(); renderList(); });
+$('list').addEventListener('click', e=>{
+  const it = e.target.closest('.item');
+  if(it) selectItem(it.dataset.k);
+});
+
+function renderList(){
+  let arr = Object.values(ITEMS);
+  if(filter==='proses') arr = arr.filter(x=>x.status!=='selesai');
+  else if(filter==='selesai') arr = arr.filter(x=>x.status==='selesai');
+  if(q){
+    const s = q.toLowerCase();
+    arr = arr.filter(x=>[x.kode,x.nama,x.email,x.pesan].join(' ').toLowerCase().includes(s));
+  }
+  arr.sort((a,b)=>Number(b.waktu||0)-Number(a.waktu||0));
+  arr = arr.slice(0, 60);
+  const el = $('list');
+  if(!arr.length){
+    el.innerHTML = '<div class="empty"><i class="fa-solid fa-inbox"></i>Tidak ada komplain.</div>';
+    return;
+  }
+  const now = Date.now();
+  el.innerHTML = arr.map(x=>{
+    const done = x.status==='selesai';
+    const late = !done && now-Number(x.waktu||0) > 20*60000;
+    const cls = done ? 'ok' : (late ? 'late' : 'wait');
+    return '<div class="item '+(selected===x.kode?'sel':'')+'" data-k="'+esc(x.kode)+'">'+
+      '<div class="av '+cls+'"><i class="fa-solid '+(done?'fa-check':'fa-clock')+'"></i></div>'+
+      '<div class="im">'+
+        '<div class="l1"><b>'+esc(x.nama||'-')+'</b><span class="t">'+esc(ago(x.waktu))+'</span></div>'+
+        '<div class="l2">#'+esc(x.kode)+' · '+esc(x.pesan||'')+'</div>'+
+        (!done && x.balasan ? '<span class="tag">Sudah dibalas</span>' : '')+
+      '</div></div>';
+  }).join('');
+}
+
+/* ═══════════ DETAIL ═══════════ */
+const EMPTY_DETAIL = '<div class="placeholder"><i class="fa-regular fa-comments"></i><div>Pilih komplain di sebelah kiri<br>untuk melihat detail dan membalas.</div></div>';
+
+function selectItem(kode){
+  selected = kode;
+  $('layout').classList.add('show-detail');
+  renderList();
+  renderDetail();
+}
+function closeDetail(){
+  selected = null;
+  detachFoto();
+  $('layout').classList.remove('show-detail');
+  $('detail').innerHTML = EMPTY_DETAIL;
+  renderList();
+}
+
+function renderDetail(){
+  const it = ITEMS[selected];
+  const box = $('detail');
+  if(!it){ box.innerHTML = EMPTY_DETAIL; return; }
+  const done = it.status==='selesai';
+  detailDone = done;
+  replyPhotoB64 = null; replyPhotoChanged = false;
+  const late = !done && Date.now()-Number(it.waktu||0) > 20*60000;
+
+  box.innerHTML =
+  '<div class="d-head">'+
+    '<button class="btn-back" onclick="closeDetail()" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>'+
+    '<div class="d-title"><div class="d-kode">#'+esc(it.kode)+'</div><div class="d-time">'+esc(fmt(it.waktu))+'</div></div>'+
+    '<span class="badge '+(done?'ok':(late?'late':'wait'))+'">'+(done?'Selesai':(late?'Menunggu lama':'Diproses'))+'</span>'+
+  '</div>'+
+  '<div class="card">'+
+    '<div class="row"><i class="fa-solid fa-user"></i><span class="lbl">Nama</span><span class="val">'+esc(it.nama)+'</span></div>'+
+    '<div class="row"><i class="fa-solid fa-envelope"></i><span class="lbl">Email</span><span class="val">'+esc(it.email)+'</span></div>'+
+    '<div class="row"><i class="fa-solid fa-gem"></i><span class="lbl">Membership</span><span class="val">'+esc(it.membership)+'</span></div>'+
+  '</div>'+
+  '<div class="card">'+
+    '<h4><i class="fa-solid fa-comment-dots"></i> Pesan Komplain</h4>'+
+    '<div class="msg">'+esc(it.pesan)+'</div>'+
+    '<div id="dFotoUser" class="photo-slot"><span class="muted"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat foto...</span></div>'+
+  '</div>'+
+  (done ? doneReplyHtml(it) : replyFormHtml(it));
+
+  loadFotos(it);
+}
+
+function replyFormHtml(it){
+  const chips = TEMPLATES.map((t,i)=>'<button type="button" class="chip" onclick="useTpl('+i+')">'+esc(t.label)+'</button>').join('');
+  return '<div class="card">'+
+    '<h4><i class="fa-solid fa-reply"></i> Balasan MinFams</h4>'+
+    '<div class="chips">'+chips+'</div>'+
+    '<div class="field"><textarea id="replyText" placeholder="Tulis balasan untuk user...">'+esc(it.balasan||'')+'</textarea></div>'+
+    '<input type="file" id="replyFile" accept="image/*" hidden onchange="onReplyFile(this)">'+
+    '<div id="rPrev" class="photo-slot"></div>'+
+    '<div class="actions"><button class="btn ghost sm" type="button" onclick="$(\'replyFile\').click()"><i class="fa-solid fa-image"></i> Lampirkan Foto</button></div>'+
+    '<div class="actions main">'+
+      '<button class="btn ok" id="btnFinish" onclick="sendReply()"><i class="fa-solid fa-paper-plane"></i> Kirim Balasan &amp; Selesai</button>'+
+    '</div>'+
+    '<div class="actions sub">'+
+      '<button class="btn danger sm" onclick="hapusKomplain()"><i class="fa-solid fa-trash"></i> Hapus Komplain</button>'+
+    '</div>'+
+  '</div>';
+}
+
+function doneReplyHtml(it){
+  return '<div class="card">'+
+    '<h4><i class="fa-solid fa-reply"></i> Balasan MinFams</h4>'+
+    (it.balasan ? '<div class="msg">'+esc(it.balasan)+'</div>' : '<div class="muted">Tidak ada teks balasan.</div>')+
+    '<div id="rPrev" class="photo-slot"></div>'+
+    (it.selesaiWaktu ? '<div class="muted small">Diselesaikan '+esc(fmt(it.selesaiWaktu))+'</div>' : '')+
+    '<div class="actions sub"><button class="btn danger sm" onclick="hapusKomplain()"><i class="fa-solid fa-trash"></i> Hapus Komplain</button></div>'+
+  '</div>';
+}
+
+function useTpl(i){
+  const ta = $('replyText'); if(!ta) return;
+  const t = TEMPLATES[i].text;
+  ta.value = ta.value.trim() ? ta.value.trim()+'\n\n'+t : t;
+  ta.focus();
+}
+
+function detachFoto(){
+  try{ if(fotoRef && fotoCb) fotoRef.off('value', fotoCb); }catch(e){}
+  fotoRef = null; fotoCb = null;
+}
+function loadFotos(it){
+  detachFoto();
+  const kode = it.kode;
+  fotoRef = db.ref('foto/'+kode+'/user');
+  fotoCb = s=>{
+    if(selected!==kode) return;
+    const el = $('dFotoUser'); if(!el) return;
+    const v = safeImg(s.val());
+    el.innerHTML = v ? '<img src="'+v+'" class="shot" onclick="openModal(this.src)" alt="Foto komplain">' : '<span class="muted">Foto belum masuk / tidak ada.</span>';
+  };
+  fotoRef.on('value', fotoCb, ()=>{
+    const el = $('dFotoUser'); if(el) el.innerHTML = '<span class="muted">Gagal memuat foto.</span>';
+  });
+  if(it.fotoAdmin){
+    db.ref('foto/'+kode+'/admin').once('value').then(s=>{
+      if(selected!==kode || replyPhotoChanged) return;
+      replyPhotoB64 = safeImg(s.val()) || null;
+      renderReplyPrev();
+    }).catch(()=>{});
+  }
+}
+
+async function onReplyFile(inp){
+  const f = inp.files[0];
+  if(!f) return;
+  try{
+    replyPhotoB64 = await fileToB64(f);
+    replyPhotoChanged = true;
+    renderReplyPrev();
+  }catch(e){ toast(e.message,'err','fa-triangle-exclamation'); }
+  inp.value = '';
+}
+function removeReplyPhoto(){ replyPhotoB64 = null; replyPhotoChanged = true; renderReplyPrev(); }
+function renderReplyPrev(){
+  const el = $('rPrev'); if(!el) return;
+  if(!replyPhotoB64){ el.innerHTML = ''; return; }
+  const done = ITEMS[selected] && ITEMS[selected].status==='selesai';
+  el.innerHTML = '<img src="'+replyPhotoB64+'" class="shot" onclick="openModal(this.src)" alt="Foto balasan">'+
+    (done ? '' : '<button class="btn danger sm" type="button" onclick="removeReplyPhoto()"><i class="fa-solid fa-xmark"></i> Hapus Foto</button>');
+}
+
+/* ═══════════ AKSI ═══════════ */
+function setBusy(b){
+  ['btnFinish','btnDraft'].forEach(id=>{ const el=$(id); if(el) el.disabled = b; });
+}
+
+async function sendReply(){
+  const it = ITEMS[selected]; if(!it) return;
+  const ta = $('replyText'); if(!ta) return;
+  const text = ta.value.trim();
+  if(!text && !replyPhotoB64) return toast('Isi balasan atau lampirkan foto dulu.','err','fa-triangle-exclamation');
+
+  setBusy(true);
+  try{
+    const up = {};
+    const b = 'komplain/'+it.kode+'/';
+    up[b+'balasan']      = text || null;
+    up[b+'fotoAdmin']    = replyPhotoChanged ? (replyPhotoB64 ? true : null) : (it.fotoAdmin ? true : null);
+    up[b+'balasanWaktu'] = TS;
+    up[b+'status']       = 'selesai';
+    up[b+'selesaiWaktu'] = TS;
+    if(replyPhotoChanged) up['foto/'+it.kode+'/admin'] = replyPhotoB64 || null;
+
+    await Promise.race([
+      db.ref().update(up),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('Koneksi lambat atau terputus. Coba lagi.')),15000))
+    ]);
+
+    notifUserSelesai(it.kode);
+
+    toast('Balasan terkirim, komplain selesai.','ok','fa-circle-check');
+    renderDetail();
+  }catch(e){
+    toast('Gagal mengirim: '+(e.message||e.code),'err','fa-triangle-exclamation',6000);
+    setBusy(false);
+  }
+}
+
+async function hapusBalasan(){
+  const it = ITEMS[selected]; if(!it) return;
+  const ok = await askConfirm('Hapus balasan untuk #'+it.kode+'? Balasan juga hilang dari tampilan user.','Ya, Hapus',true);
+  if(!ok) return;
+  try{
+    const up = {};
+    const b = 'komplain/'+it.kode+'/';
+    up[b+'balasan'] = null;
+    up[b+'fotoAdmin'] = null;
+    up[b+'balasanWaktu'] = TS;
+    up['foto/'+it.kode+'/admin'] = null;
+    await db.ref().update(up);
+    toast('Balasan dihapus.','ok','fa-circle-check');
+    renderDetail();
+  }catch(e){ toast('Gagal menghapus: '+(e.message||e.code),'err','fa-triangle-exclamation',6000); }
+}
+
+async function hapusKomplain(){
+  const it = ITEMS[selected]; if(!it) return;
+  const ok = await askConfirm('Hapus komplain #'+it.kode+' beserta fotonya secara permanen?','Ya, Hapus',true);
+  if(!ok) return;
+  try{
+    const up = {};
+    up['komplain/'+it.kode] = null;
+    up['foto/'+it.kode] = null;
+    await db.ref().update(up);
+    toast('Komplain dihapus.','ok','fa-circle-check');
+    closeDetail();
+  }catch(e){ toast('Gagal menghapus: '+(e.message||e.code),'err','fa-triangle-exclamation',6000); }
+}
+
+$('detail').innerHTML = EMPTY_DETAIL;
+refreshSoundBtn();
+</script>
+</body>
+</html>
