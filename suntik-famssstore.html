@@ -795,7 +795,27 @@ const PLATFORM = [
   { n: 'Shopee', q: 'shopee', i: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>' },
   { n: 'Website', q: 'website', i: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>' }
 ];
+const CHIP_AWAL = ['tiktok', 'instagram', 'youtube', 'facebook', 'whatsapp', 'telegram', 'twitter', 'shopee'];
+let CHIPS_HTML = '';
+function buatChips(daftar){
+  const semua = [{ n: 'Semua', q: '', i: IKON_SEMUA }].concat(daftar);
+  return semua.map(p => `<button type="button" class="chip" data-q="${esc(p.q)}"><svg class="ic" viewBox="0 0 24 24">${p.i}</svg>${esc(p.n)}</button>`).join('');
+}
+function pasangChips(html){
+  if(html !== CHIPS_HTML){
+    CHIPS_HTML = html;
+    $('chips').innerHTML = html;
+  }
+  tandaiChip();
+}
 function bangunChips(){
+  if(!SERVICES.length){
+    if(CHIPS_HTML) return;
+    let simpan = '';
+    try{ simpan = localStorage.getItem('spp_chips') || ''; }catch(e){}
+    pasangChips(simpan || buatChips(PLATFORM.filter(p => CHIP_AWAL.includes(p.q))));
+    return;
+  }
   const ada = PLATFORM.filter(p => SERVICES.some(s => cocok(s, p.q)));
   const lain = {};
   SERVICES.forEach(s => {
@@ -805,9 +825,9 @@ function bangunChips(){
     lain[kata] = true;
   });
   const extra = Object.keys(lain).sort().map(k => ({ n: k.charAt(0).toUpperCase() + k.slice(1), q: k, i: IKON_LAIN }));
-  const semua = [{ n: 'Semua', q: '', i: IKON_SEMUA }].concat(ada, extra);
-  $('chips').innerHTML = semua.map(p => `<button type="button" class="chip" data-q="${esc(p.q)}"><svg class="ic" viewBox="0 0 24 24">${p.i}</svg>${esc(p.n)}</button>`).join('');
-  tandaiChip();
+  const html = buatChips(ada.concat(extra));
+  pasangChips(html);
+  try{ localStorage.setItem('spp_chips', html); }catch(e){}
 }
 function tandaiChip(){
   const q = $('in-cari').value.trim().toLowerCase();
