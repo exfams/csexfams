@@ -31,15 +31,21 @@ button,input,select,textarea{font-family:inherit;}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
 
 /* ===== Login ===== */
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--b);}
-.login-box{background:#fff;border-radius:16px;padding:28px 22px 22px;width:100%;max-width:360px;text-align:center;}
-.login-box img{width:80px;height:80px;object-fit:contain;margin-bottom:6px;}
-.login-box h1{font-size:20px;margin:0 0 4px;font-weight:800;color:var(--navy);}
-.login-box p{margin:0 0 18px;color:var(--muted);font-size:13px;}
-.login-box input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;text-align:center;background:#fff;color:var(--ink);margin-bottom:10px;}
-.login-box input:focus{outline:none;border-color:#9db8cf;}
+#login{position:fixed;inset:0;z-index:1500;display:flex;padding:14px 0 0;background:#f1f2f5;overflow-y:auto;}
+.login-box{position:relative;background:#fff;border-radius:18px 18px 0 0;padding:24px 18px calc(24px + env(safe-area-inset-bottom,0px));width:100%;max-width:480px;min-height:100%;height:max-content;text-align:left;margin:0 auto;animation:naik .25s ease;}
+.login-box img{display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 14px;}
+.login-box h1{font-size:21px;margin:0 0 6px;font-weight:800;color:var(--navy);}
+.login-box p{margin:0 0 6px;color:var(--muted);font-size:13.5px;line-height:1.4;}
+.login-box label{margin:18px 0 8px;font-size:13.5px;}
+.login-box input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;text-align:left;background:#fff;color:var(--ink);}
+.login-box input:focus{outline:none;border-color:var(--b);}
+.login-box #in-captcha{margin-top:10px;letter-spacing:3px;}
 .login-box .btn{margin-bottom:8px;}
-.login-err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:6px;}
+.captcha-row{display:flex;align-items:center;gap:8px;}
+.captcha-row canvas{width:142px;height:46px;border:1px solid var(--line);border-radius:10px;background:#f2f7fc;}
+.captcha-ganti{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:13.5px;cursor:pointer;}
+.login-kembali{position:absolute;top:12px;left:12px;width:34px;height:34px;border:none;border-radius:10px;background:var(--b-soft);color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.login-err{color:var(--red);font-size:12.5px;min-height:18px;margin:8px 0 4px;}
 
 /* ===== Tombol ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border:none;border-radius:10px;background:var(--b);color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
@@ -205,7 +211,8 @@ select.sel-asli{display:none!important;}
   .shell{max-width:820px;}
   .side{max-width:820px;}
   .content{padding:20px 22px 100px;}
-  .login-box{max-width:420px;padding:34px 30px 26px;}
+  #login{padding:20px;}
+  .login-box{max-width:420px;min-height:0;margin:auto;border-radius:18px;padding:34px 30px 26px;}
   .chips{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));}
   .order-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
   .order-grid .card{margin-bottom:0;}
@@ -262,30 +269,47 @@ select.sel-asli{display:none!important;}
 <body>
 
 <!-- ===== LOGIN ===== -->
-<div id="login">
+<div id="login" class="hide">
   <div class="login-box">
+    <button type="button" class="login-kembali" onclick="tutupLogin()" aria-label="Kembali">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
     <img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-fm.webp" alt="FamsssPay" onerror="this.style.display='none'">
-    <h1>FamsssPay Panel</h1>
-    <p>Masuk dengan akun FamsssPay</p>
+    <h1>Masuk FamsssPay Panel</h1>
+    <p>Pakai akun yang sama dengan aplikasi FamsssPay.</p>
 
     <div id="step-email">
-      <input type="email" id="in-email" placeholder="Email akun FamsssPay" autocomplete="email">
-      <button class="btn full" id="btn-kode" onclick="kirimKode()">Kirim Kode</button>
+      <label for="in-email">Email</label>
+      <input type="email" id="in-email" placeholder="contoh@email.com" autocomplete="email">
+
+      <label for="in-captcha">Kode keamanan</label>
+      <div class="captcha-row">
+        <canvas id="captcha" width="284" height="92"></canvas>
+        <button type="button" class="captcha-ganti" onclick="buatCaptcha()">&#8635; Ganti gambar</button>
+      </div>
+      <input type="text" id="in-captcha" maxlength="5" placeholder="Ketik kode di atas" autocomplete="off" autocapitalize="none" spellcheck="false">
     </div>
 
     <div id="step-kode" class="hide">
+      <label for="in-kode">Kode OTP</label>
       <input type="text" id="in-kode" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit" autocomplete="one-time-code">
-      <button class="btn full" id="btn-login" onclick="masukKode()">Masuk</button>
-      <button class="btn full abu" onclick="ulangEmail()">Ganti email</button>
     </div>
 
-    <div class="login-err" id="login-err"></div>
     <div class="hint" id="login-info"></div>
+    <div class="login-err" id="login-err"></div>
+
+    <div id="aksi-email">
+      <button type="button" class="btn full" id="btn-kode" onclick="kirimKode()">Masuk</button>
+    </div>
+    <div id="aksi-kode" class="hide">
+      <button type="button" class="btn full" id="btn-login" onclick="masukKode()">Verifikasi</button>
+      <button type="button" class="btn full abu" onclick="ulangEmail()">Ganti email</button>
+    </div>
   </div>
 </div>
 
 <!-- ===== APLIKASI ===== -->
-<div id="app" class="hide">
+<div id="app">
 <div class="shell">
 
   <aside class="side">
@@ -574,15 +598,60 @@ async function api(body){
   });
   let j;
   try{ j = await r.json(); }catch(e){ throw new Error('Respon server tidak valid'); }
-  if(r.status === 401){ keluar(true); throw new Error(j.error || 'Sesi berakhir, silakan masuk lagi'); }
+  if(r.status === 401 && SESSION){ keluar(true); throw new Error(j.error || 'Sesi berakhir, silakan masuk lagi'); }
   if(j && !Array.isArray(j) && typeof j.error === 'string') throw new Error(j.error);
   return j;
 }
 
 /* ===== Login (kode lewat notifikasi bukaOlshop) ===== */
+let CAPTCHA = '';
+function buatCaptcha(){
+  const huruf = '23456789abcdefghjkmnpqrstuvwxyz';
+  const c = $('captcha');
+  const x = c.getContext('2d');
+  const acak = n => Math.random() * n;
+  CAPTCHA = '';
+  x.clearRect(0, 0, c.width, c.height);
+  x.font = 'bold 52px Gabarito, Arial, sans-serif';
+  x.textBaseline = 'middle';
+  x.textAlign = 'center';
+  x.fillStyle = '#0f2e4a';
+  for(let i = 0; i < 5; i++){
+    const h = huruf[Math.floor(acak(huruf.length))];
+    CAPTCHA += h;
+    x.save();
+    x.translate(44 + i * 49, 46 + acak(10) - 5);
+    x.rotate(acak(0.5) - 0.25);
+    x.fillText(h, 0, 0);
+    x.restore();
+  }
+  x.strokeStyle = 'rgba(15,46,74,.45)';
+  x.lineWidth = 2;
+  for(let i = 0; i < 5; i++){
+    x.beginPath();
+    x.moveTo(0, acak(c.height));
+    x.lineTo(c.width, acak(c.height));
+    x.stroke();
+  }
+  x.fillStyle = 'rgba(15,46,74,.4)';
+  for(let i = 0; i < 40; i++){
+    x.beginPath();
+    x.arc(acak(c.width), acak(c.height), 3, 0, Math.PI * 2);
+    x.fill();
+  }
+  $('in-captcha').value = '';
+}
 async function kirimKode(){
+  if($('btn-kode').disabled) return;
   const email = $('in-email').value.trim().toLowerCase();
+  const captcha = $('in-captcha').value.trim().toLowerCase();
   if(!email){ $('login-err').textContent = 'Isi email dulu.'; return; }
+  if(!captcha){ $('login-err').textContent = 'Isi kode keamanan dulu.'; return; }
+  if(captcha !== CAPTCHA){
+    $('login-err').textContent = 'Kode keamanan salah.';
+    buatCaptcha();
+    return;
+  }
   $('btn-kode').disabled = true;
   $('login-err').textContent = '';
   try{
@@ -591,11 +660,14 @@ async function kirimKode(){
     localStorage.setItem('spp_otp_email', email);
     localStorage.setItem('spp_otp_info', r.pesan || '');
     $('step-email').classList.add('hide');
+    $('aksi-email').classList.add('hide');
     $('step-kode').classList.remove('hide');
+    $('aksi-kode').classList.remove('hide');
     $('login-info').textContent = r.pesan || '';
     $('in-kode').focus();
   }catch(err){
     $('login-err').textContent = err.message;
+    buatCaptcha();
   }
   $('btn-kode').disabled = false;
 }
@@ -624,26 +696,30 @@ function ulangEmail(){
   localStorage.removeItem('spp_otp_info');
   EMAIL = '';
   $('step-kode').classList.add('hide');
+  $('aksi-kode').classList.add('hide');
   $('step-email').classList.remove('hide');
+  $('aksi-email').classList.remove('hide');
   $('login-err').textContent = '';
   $('login-info').textContent = '';
   $('in-kode').value = '';
+  buatCaptcha();
 }
 $('in-email').addEventListener('keydown', e => { if(e.key === 'Enter') kirimKode(); });
+$('in-captcha').addEventListener('keydown', e => { if(e.key === 'Enter') kirimKode(); });
 $('in-kode').addEventListener('keydown', e => { if(e.key === 'Enter') masukKode(); });
 
 function keluar(diam){
   if(!diam && SESSION){
-    fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', session: SESSION }) }).catch(() => {});
+    fetch(WORKER_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', session: SESSION }) }).catch(() => {});
   }
   localStorage.removeItem('spp_session');
   localStorage.removeItem('spp_uid');
+  localStorage.removeItem('spp_otp_email');
+  localStorage.removeItem('spp_otp_info');
+  if(diam) sessionStorage.setItem('spp_buka_login', '1');
   SESSION = '';
   UID = '';
-  $('app').classList.add('hide');
-  $('login').classList.remove('hide');
-  ulangEmail();
-  if(!diam) toast('Sudah keluar');
+  location.reload();
 }
 
 /* ===== Mulai aplikasi ===== */
@@ -1144,17 +1220,63 @@ function tab(n){
   window.scrollTo(0, 0);
 }
 
+/* ===== Mode tamu (belum login) ===== */
+function bukaLogin(){
+  if(!$('login').classList.contains('hide')) return;
+  buatCaptcha();
+  $('login').classList.remove('hide');
+}
+function tutupLogin(){
+  $('login').classList.add('hide');
+}
+function cegatTamu(e){
+  if(SESSION) return;
+  const el = e.target.closest('button, a, input, textarea, select, .saldo-pill');
+  if(!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  el.blur();
+  bukaLogin();
+}
+$('app').addEventListener('click', cegatTamu, true);
+$('app').addEventListener('focusin', cegatTamu, true);
+
+/* ===== Menu layanan untuk tamu (tanpa kategori) ===== */
+async function muatChipTamu(){
+  try{
+    const j = await api({ action: 'services' });
+    if(SESSION || !Array.isArray(j)) return;
+    SERVICES = j;
+    bangunChips();
+  }catch(err){
+    if(!SESSION) toast('Gagal memuat menu layanan: ' + err.message, true);
+  }
+}
+
 /* ===== Mulai ===== */
 if(SESSION){
   tampilApp();
 }else{
+  $('saldo').textContent = 'Masuk';
+  bangunChips();
+  posisiPill();
+  muatChipTamu();
+
   const emailTersimpan = localStorage.getItem('spp_otp_email');
   if(emailTersimpan){
     EMAIL = emailTersimpan;
     $('in-email').value = emailTersimpan;
     $('step-email').classList.add('hide');
+    $('aksi-email').classList.add('hide');
     $('step-kode').classList.remove('hide');
+    $('aksi-kode').classList.remove('hide');
     $('login-info').textContent = localStorage.getItem('spp_otp_info') || '';
+    bukaLogin();
+  }
+  if(sessionStorage.getItem('spp_buka_login')){
+    sessionStorage.removeItem('spp_buka_login');
+    $('login-err').textContent = 'Sesi berakhir, silakan masuk lagi';
+    bukaLogin();
   }
 }
 </script>
