@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upload Bukti Transfer</title><style>:root{color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:#f3f9fe;color:#14324a;font:16px/1.5 system-ui,sans-serif}
+header{background:#2196f3;color:#fff;padding:28px 20px 64px;text-align:center;border-radius:0 0 28px 28px}
+header h1{margin:0;font-size:1.45rem}header p{margin:6px 0 0}
+main{max-width:420px;margin:-44px auto 0;padding:0 16px 24px}
+.box{background:#fff;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(33,150,243,.14)}
+label{font-weight:600;display:block;margin-bottom:8px}
+.uang{display:flex;align-items:center;gap:8px;border:2px solid #cfe6fc;border-radius:12px;padding:0 14px;font-weight:700;color:#2196f3}
+.uang:focus-within{border-color:#2196f3}
+.uang input{border:0;outline:0;width:100%;padding:12px 0;font-size:1.4rem;font-weight:700;color:#14324a}
+.drop{border:2px dashed #2196f3;background:#eaf5fe;border-radius:14px;padding:30px 14px;text-align:center;color:#0d6fbf;cursor:pointer;margin:0}
+.drop svg{display:block;margin:0 auto 10px}#prev{display:none;max-width:100%;max-height:320px;margin:0 auto 10px;border-radius:10px}
+#foto{position:absolute;opacity:0;width:1px;height:1px}#foto:focus-visible+.drop{outline:3px solid #14324a}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:#2196f3;color:#fff;font:700 1.1rem system-ui;cursor:pointer}
+.btn:disabled{background:#a9d4fa}#info{text-align:center;font-weight:600;color:#0d6fbf}</style></head><body><header><h1>Kirim bukti transfer</h1><p>Pastikan tanggal, jam, dan nominal terlihat jelas</p></header>
+<main>
+<div class="box"><label for="nominal">Nominal yang ditransfer</label><div class="uang">Rp<input type="number" id="nominal" inputmode="numeric" min="1" placeholder="0"></div></div>
+<div class="box"><input type="file" id="foto" accept="image/*"><label class="drop" for="foto"><img id="prev" alt="Pratinjau bukti"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span id="teks">Pilih foto bukti transfer</span></label></div>
+<button class="btn" id="kirim" disabled>Kirim bukti</button>
+<p id="info" role="status"></p>
+</main><script>
+var WORKER = "https://nama.akun.workers.dev"; // GANTI dengan URL Worker Anda
+var q = new URLSearchParams(location.search);
+var $ = function(id){return document.getElementById(id)}, blob = null;
+$("foto").onchange = function(){
+  var f = this.files[0]; blob = null; $("kirim").disabled = true; if(!f) return;
+  var img = new Image();
+  img.onload = function(){
+    var s = Math.min(1, 1200/Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = img.width*s; c.height = img.height*s;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    $("prev").src = c.toDataURL("image/jpeg",.7); $("prev").style.display = "block"; $("teks").textContent = "Ketuk untuk ganti foto";
+    c.toBlob(function(b){blob = b; $("kirim").disabled = false}, "image/jpeg", .7);
+  };
+  img.onerror = function(){$("info").textContent = "Foto tidak bisa dibaca. Pilih file JPG atau PNG."};
+  img.src = URL.createObjectURL(f);
+};
+$("kirim").onclick = function(){
+  if(!q.get("token_user")){$("info").textContent = "Buka halaman ini dari menu di aplikasi."; return}
+  if(!($("nominal").value > 0)){$("info").textContent = "Isi nominal transfer dulu."; return}
+  var d = new FormData(); d.append("foto",blob,"bukti.jpg");
+  d.append("nominal",$("nominal").value); d.append("id_user",q.get("id_user")); d.append("token_user",q.get("token_user"));
+  $("kirim").disabled = true; $("info").textContent = "Mengirim…";
+  fetch(WORKER,{method:"POST",body:d}).then(function(r){
+    if(!r.ok) throw 0; $("info").textContent = "Bukti terkirim. Tunggu pengecekan admin.";
+  }).catch(function(){$("info").textContent = "Gagal mengirim. Cek internet lalu coba lagi."; $("kirim").disabled = false});
+};
+</script></body></html>
