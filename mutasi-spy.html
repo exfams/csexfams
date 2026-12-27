@@ -25,9 +25,13 @@ td{padding:9px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:n
 @media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}
 table{min-width:0}thead{display:none}tr{display:block;padding:8px 0;border-bottom:1px solid #e5e7eb}
 td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px;white-space:normal}td:before{content:attr(data-l);color:#9ca3af}}
+.tabs{margin-bottom:12px}.tabs button{flex:1;padding:10px}
+@keyframes kiri{from{transform:translateX(-40px);opacity:0}}@keyframes kanan{from{transform:translateX(40px);opacity:0}}
+body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animation:none!important}}
 </style></head><body><div class="container">
 <div class="row header"><div><div class="title"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png" alt="Logo">Mutasi QRIS</div>
 <div class="sub" id="who"></div></div></div>
+<div class="row tabs"><button data-a="1">Akun 1</button><button data-a="2">Akun 2</button></div>
 <p class="sub" id="msg" role="status"></p>
 <section id="connect" class="card row" hidden><input id="url" placeholder="https://nama.akun.workers.dev" size="36"><input id="pw" type="password" placeholder="ADMIN_PASSWORD"><button class="main" id="bConnect">Hubungkan</button></section>
 <section id="login" class="card" hidden>
@@ -38,7 +42,7 @@ td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px
 <section id="pick" class="card row" hidden><select id="choice"></select><button class="main" id="bPick">Pilih</button></section>
 <section id="dash" hidden>
  <div class="row" style="margin-bottom:12px"><button data-d="1">Hari Ini</button><button data-d="7">7 Hari</button><button data-d="30">30 Hari</button>
- <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar</button></div>
+ <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar akun ini</button></div>
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
@@ -48,6 +52,7 @@ td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px
 <dialog id="detail" style="margin:auto;max-width:92vw;border:0;border-radius:16px;padding:16px"><pre id="detailText" style="white-space:pre-wrap;word-break:break-all;margin-bottom:10px"></pre><form method="dialog"><button>Tutup</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
+const SLOT=sessionStorage.getItem("slot")==="2"?"2":"1",store=k=>SLOT==="2"?k+"2":k;
 const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
@@ -55,14 +60,14 @@ let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
 const confirmed=()=>{try{return new Set(JSON.parse(localStorage.getItem("confirmed")||"[]"))}catch{return new Set()}};
 async function api(name,body={}){
  $("msg").textContent="Memproses...";
- const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(k)||""]));
+ const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(store(k))||""]));
  let r;
  try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+sessionStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
  catch(e){view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek URL dan ALLOWED_ORIGIN.";throw e}
  if(r.status===401){sessionStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
  const d=await r.json();$("msg").textContent=d.error||"";
  if(d.error)throw new Error(d.error);
- for(const k of KEYS)if(d[k])localStorage.setItem(k,d[k]);
+ for(const k of KEYS)if(d[k])localStorage.setItem(store(k),d[k]);
  return d;
 }
 function view(id){for(const s of ["connect","login","pick","dash"])$(s).hidden=s!==id}
@@ -70,7 +75,8 @@ function choose(list,next){step=next;$("choice").replaceChildren(...list.map(x=>
 async function init(){
  $("url").value=localStorage.getItem("apiUrl")||"";
  if(!$("url").value||!sessionStorage.getItem("pw"))return view("connect");
- const s=await api("status");$("who").textContent=s.merchant||"";
+ const s=await api("status");$("who").textContent=s.merchant||"Akun "+SLOT+" belum login";
+ if(s.merchant){localStorage.setItem(store("name"),s.merchant);tabs()}
  if(!s.loggedIn)return view("login");
  if(!s.ready)return choose((await api("stores")).stores,"store");
  view("dash");range(1);
@@ -161,11 +167,22 @@ $("bConnect").onclick=()=>{
 $("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
 $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
 $("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
-$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(k);sessionStorage.removeItem("pw");location.reload()};
+$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));location.reload()};
 $("bCsv").onclick=()=>{
  const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
  const csv=[["waktu","id_order","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="mutasi.csv";a.click();
 };
-init();
+function tabs(){for(const b of document.querySelectorAll("[data-a]")){
+ b.textContent=localStorage.getItem(b.dataset.a==="2"?"name2":"name")||"Akun "+b.dataset.a;
+ b.className=b.dataset.a===SLOT?"active":""}}
+function go(n){if(n===SLOT)return;sessionStorage.setItem("slot",n);sessionStorage.setItem("anim",n==="2"?"kanan":"kiri");location.reload()}
+for(const b of document.querySelectorAll("[data-a]"))b.onclick=()=>go(b.dataset.a);
+let sx=null,sy=0;
+addEventListener("touchstart",e=>{sx=e.touches.length>1||e.target.closest("input,textarea,select,canvas,dialog,.table")&&innerWidth>700?null:e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?"2":"1")});
+const anim=sessionStorage.getItem("anim");sessionStorage.removeItem("anim");
+if(anim)document.querySelector(".container").style.animation=anim+" .25s ease-out";
+tabs();init();
 </script></body></html>
