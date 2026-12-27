@@ -19,7 +19,7 @@ button.active,button.main{background:#2196f3;color:#fff}button.done{background:#
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:14px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .metrics .card{font-size:11px;color:#6b7280}.metrics b{display:block;font-size:20px;color:#111827;margin-top:4px}
-.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}
+.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}
 th{background:#2196f3;color:#fff;font-size:12px;text-align:left;padding:12px 14px}
 td{padding:9px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:nowrap}
 @media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}
@@ -42,9 +42,10 @@ td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
- <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari ID / nominal"><select id="type"></select></div>
- <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>ID order</th><th>Nominal</th><th>Jenis</th><th>Status</th><th>Dikonfirmasi</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari ID, nominal, DANA"><select id="type"></select></div>
+ <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>ID order</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section></div>
+<dialog id="detail" style="margin:auto;max-width:92vw;border:0;border-radius:16px;padding:16px"><pre id="detailText" style="white-space:pre-wrap;word-break:break-all;margin-bottom:10px"></pre><form method="dialog"><button>Tutup</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
 const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
@@ -82,15 +83,39 @@ function range(n){
 async function load(){
  all=[];render();
  const d=await api("history",{from,to});all=d.rows;
- const old=$("type").value,types=[...new Set(all.map(x=>x.paymentType))];
- $("type").replaceChildren(new Option("Semua jenis",""),...types.map(v=>new Option(v,v)));
- $("type").value=types.includes(old)?old:"";
+ options();
  render();
- if(d.truncated)$("msg").textContent="Data terpotong (maks. 400 transaksi). Total belum lengkap, persempit rentang.";
+ const note=d.truncated?"Data terpotong (maks. 400 transaksi). Total belum lengkap, persempit rentang. ":"";
+ $("msg").textContent=note;
+ await details(note);
+}
+const cache=()=>{try{return JSON.parse(localStorage.getItem("details")||"{}")}catch{return {}}};
+let run=0;
+async function details(note){
+ const me=++run,known=cache(),todo=all.filter(x=>!known[x.id]);
+ for(let i=0;i<todo.length;i+=5){
+  const items=todo.slice(i,i+5).map(x=>{const r=x.raw||{};
+   return {id:x.id,sn:[...new Set([r.transactionSn,r.transaction_sn,r.orderSn,r.displayTransactionId,r.transactionId,x.id].filter(Boolean).map(String))]}});
+  const d=await api("detail",{items});
+  if(me!==run)return;
+  const c=cache();for(const y of d.details)if(y.detail)c[y.id]=y.detail;
+  localStorage.setItem("details",JSON.stringify(c));options();render();
+  const bad=d.details.find(y=>!y.detail);
+  if(bad){$("msg").textContent=note+"Detail gagal diambil. "+bad.error;return}
+  $("msg").textContent=note+"Mengambil detail "+Math.min(i+5,todo.length)+"/"+todo.length;
+  await new Promise(ok=>setTimeout(ok,1000));
+  if(me!==run)return;
+ }
+ $("msg").textContent=note;
+}
+function options(){
+ const c=cache(),old=$("type").value,list=[...new Set(all.map(x=>c[x.id]?.issuer).filter(Boolean))];
+ $("type").replaceChildren(new Option("Semua penerbit",""),...list.map(v=>new Option(v,v)));
+ $("type").value=list.includes(old)?old:"";
 }
 function render(){
- const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed();
- shown=all.filter(x=>(!t||x.paymentType===t)&&(x.orderId+" "+x.id+" "+x.grossAmount).toLowerCase().includes(q));
+ const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed(),k=cache();
+ shown=all.filter(x=>(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
@@ -98,12 +123,15 @@ function render(){
  $("rows").replaceChildren(...shown.map(x=>{
   const tr=document.createElement("tr");
   const cell=(l,v)=>{const td=tr.insertCell();td.dataset.l=l;td.append(v)};
-  cell("Waktu",wib(x.transactionTime));cell("ID order",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Jenis",x.paymentType);
+  cell("Waktu",wib(x.transactionTime));cell("ID order",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
   cell("Status",x.status==="completed"?"Berhasil":x.status);
   const b=document.createElement("button");
   b.textContent=c.has(x.id)?"✓ Dikonfirmasi":"Konfirmasi";b.className=c.has(x.id)?"done":"";
   b.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
-  cell("Cek",b);return tr;
+  cell("Cek",b);
+  const d=document.createElement("button");d.textContent="Detail";
+  d.onclick=()=>{$("detailText").textContent=Object.entries(x.raw||{}).map(([k,v])=>k+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data. Pastikan Worker sudah diperbarui.";$("detail").showModal()};
+  cell("Data",d);return tr;
  }));
  draw(ok);
 }
@@ -135,8 +163,8 @@ $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).
 $("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
 $("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(k);sessionStorage.removeItem("pw");location.reload()};
 $("bCsv").onclick=()=>{
- const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed();
- const csv=[["waktu","id_order","nominal","jenis","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,x.paymentType,x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
+ const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
+ const csv=[["waktu","id_order","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="mutasi.csv";a.click();
 };
 init();
