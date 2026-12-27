@@ -19,12 +19,23 @@ button.active,button.main{background:#2196f3;color:#fff}button.done{background:#
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:14px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .metrics .card{font-size:11px;color:#6b7280}.metrics b{display:block;font-size:20px;color:#111827;margin-top:4px}
-.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1150px}
-th{background:#2196f3;color:#fff;font-size:12px;text-align:left;padding:16px 20px;white-space:nowrap}
-td{padding:18px 20px;line-height:1.5;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:nowrap}
-@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}
-table{min-width:0}thead{display:none}tr{display:block;padding:16px 0;border-bottom:8px solid #f0f4f9}
-td{display:flex;justify-content:space-between;gap:10px;border:0;padding:8px 18px;white-space:normal;word-break:break-word;text-align:right}td:before{content:attr(data-l);color:#9ca3af}}
+.list{padding:0;overflow:hidden}
+.item{display:flex;gap:14px;padding:0 16px;cursor:pointer}.item:active{background:#f9fafb}
+.ico{flex:none;width:44px;height:44px;margin-top:16px;border-radius:50%;background:#ee4d2d;display:grid;place-items:center}
+.ico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.ico.logo{background:#fff;border:1px solid #e5e7eb}.ico img{width:30px;height:30px;object-fit:contain;border-radius:6px}
+.ico.teks{background:#2196f3;color:#fff;font-size:14px;font-weight:700}
+.body{flex:1;min-width:0;display:flex;justify-content:space-between;gap:10px;padding:16px 0;border-bottom:1px solid #eee}
+.item:last-child .body{border-bottom:0}
+.name{font-size:16px;color:#222}.time{font-size:13px;color:#777;margin-top:8px}.via{font-size:13px;color:#2196f3;margin-top:4px}
+.amt{font-size:16px;color:#2bb35a;white-space:nowrap}.amt.off{color:#9ca3af}
+.empty{padding:24px;text-align:center;color:#6b7280;font-size:13px}
+#detail{margin:auto;width:420px;max-width:92vw;border:0;border-radius:16px;padding:16px}
+#detail::backdrop{background:#0006}
+.dl{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+.dl span{color:#6b7280}.dl b{text-align:right;word-break:break-all}
+#detail details{margin:12px 0;font-size:13px}#detailText{white-space:pre-wrap;word-break:break-all;margin-top:8px}
+@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}}
 .tabs{margin-bottom:12px}.tabs button{flex:1;padding:10px}
 @keyframes kiri{from{transform:translateX(-40px);opacity:0}}@keyframes kanan{from{transform:translateX(40px);opacity:0}}
 body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animation:none!important}}
@@ -46,11 +57,16 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
- <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option></select></div>
  <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="time" id="jamA" value="16:05" aria-label="Dari jam"><span class="sub">s.d.</span><input type="time" id="jamB" value="08:30" aria-label="Sampai jam"><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
- <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>TRX ID</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="card list" id="rows"></div>
 </section></div>
-<dialog id="detail" style="margin:auto;max-width:92vw;border:0;border-radius:16px;padding:16px"><pre id="detailText" style="white-space:pre-wrap;word-break:break-all;margin-bottom:10px"></pre><form method="dialog"><button>Tutup</button></form></dialog>
+<dialog id="detail">
+ <h3>Detail Transaksi</h3>
+ <div id="detailInfo"></div>
+ <details><summary>Data asli</summary><pre id="detailText"></pre></details>
+ <div class="row"><button type="button" id="bOk"></button><form method="dialog"><button>Tutup</button></form></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
 const SLOT=sessionStorage.getItem("slot")==="2"?"2":"1",store=k=>SLOT==="2"?k+"2":k;
@@ -58,6 +74,16 @@ const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
 let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
+const DEMO=true;
+const DEMO_DETAIL={},DEMO_DATA=[
+ [0,"21:11",1,"DANA"],[0,"21:02",1000,"GoPay"],[0,"20:16",2300,"OVO"],[0,"19:39",30500,"DANA"],
+ [0,"19:29",2100,"ShopeePay"],[0,"18:57",4000,"BCA"],[0,"18:55",1000,"DANA"],
+ [1,"16:40",15000,"GoPay"],[3,"10:05",52000,"DANA"],[6,"08:12",8000,"OVO"],[12,"13:30",25000,"BCA"]
+].map(([ago,jam,nominal,issuer],i)=>{
+ const id="demo-"+i;
+ DEMO_DETAIL[id]={issuer,method:"QRIS",sn:"DEMO000"+(1000+i)};
+ return {id,orderId:"TRX-DEMO-"+(1000+i),grossAmount:nominal,status:"completed",transactionTime:day(Date.now()-ago*864e5)+"T"+jam+":00+07:00",raw:{}};
+});
 const confirmed=()=>{try{return new Set(JSON.parse(localStorage.getItem("confirmed")||"[]"))}catch{return new Set()}};
 async function api(name,body={}){
  $("msg").textContent="Memproses...";
@@ -74,6 +100,7 @@ async function api(name,body={}){
 function view(id){for(const s of ["connect","login","pick","dash"])$(s).hidden=s!==id}
 function choose(list,next){step=next;$("choice").replaceChildren(...list.map(x=>new Option(x.name,x.id)));view("pick")}
 async function init(){
+ if(DEMO){$("who").textContent="Mode demo (data contoh)";view("dash");return range(1)}
  $("url").value=localStorage.getItem("apiUrl")||"";
  if(!$("url").value||!localStorage.getItem("pw"))return view("connect");
  const s=await api("status");$("who").textContent=s.merchant||"Akun "+SLOT+" belum login";
@@ -88,6 +115,7 @@ function range(n){
  load();
 }
 async function load(){
+ if(DEMO){all=DEMO_DATA.filter(x=>day(x.transactionTime)>=from&&day(x.transactionTime)<=to);options();return render()}
  const me=++muat;++run;all=[];render();
  const found=new Map();let windows,cut=false;
  for(let i=0;i<40;i++){
@@ -103,7 +131,7 @@ async function load(){
  $("msg").textContent=note;
  await details(note);
 }
-const cache=()=>{try{return JSON.parse(localStorage.getItem("details")||"{}")}catch{return {}}};
+const cache=()=>{if(DEMO)return DEMO_DETAIL;try{return JSON.parse(localStorage.getItem("details")||"{}")}catch{return {}}};
 let run=0,muat=0;
 async function details(note){
  const me=++run,known=cache(),todo=all.filter(x=>!known[x.id]);
@@ -136,26 +164,68 @@ function cocokWaktu(t){
  const a=menit($("jamA").value),b=menit($("jamB").value);
  return a<=b?m>=a&&m<=b:m>=a||m<=b;
 }
+const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;return e};
+const LOGO=[
+ [/\bblu\b/i,"blubybcadigital.id"],[/shopee/i,"shopee.co.id"],[/go-?pay|gojek/i,"gopay.co.id"],[/\bdana\b/i,"dana.id"],[/\bovo\b/i,"ovo.id"],[/link ?aja/i,"linkaja.id"],
+ [/\bbca\b|central asia|sakuku/i,"bca.co.id"],[/syariah indonesia|\bbsi\b/i,"bankbsi.co.id"],[/mandiri|livin/i,"bankmandiri.co.id"],[/\bbri\b|brimo|rakyat indonesia/i,"bri.co.id"],
+ [/\bbni\b|negara indonesia/i,"bni.co.id"],[/\bbtn\b|tabungan negara/i,"btn.co.id"],
+ [/sea ?bank/i,"seabank.co.id"],[/jago/i,"jago.com"],[/cimb|octo/i,"cimbniaga.co.id"],[/danamon/i,"danamon.co.id"],
+ [/permata/i,"permatabank.com"],[/jenius|btpn|smbc/i,"jenius.com"],[/neo ?bank|neo commerce/i,"bankneocommerce.co.id"],[/astra ?pay/i,"astrapay.com"],[/flip/i,"flip.id"],
+ [/maybank/i,"maybank.co.id"],[/ocbc/i,"ocbc.id"],[/\buob\b|tmrw/i,"uob.co.id"],[/panin/i,"panin.co.id"],[/allo/i,"allobank.com"],[/\bmega\b/i,"bankmega.com"],
+ [/muamalat/i,"bankmuamalat.co.id"],[/sinarmas/i,"banksinarmas.com"],[/superbank/i,"superbank.id"],[/krom/i,"krom.id"],
+ [/jatim/i,"bankjatim.co.id"],[/\bbjb\b|jabar/i,"bankbjb.co.id"],[/jateng/i,"bankjateng.co.id"],[/\bdki\b|bank jakarta/i,"bankdki.co.id"],[/bpd bali/i,"bpdbali.co.id"],
+ [/doku/i,"doku.com"],[/i\.?saku/i,"isaku.id"],[/motion ?pay/i,"motionpay.id"]
+];
+// Logo sendiri, contoh: {"dana.id":"https://link-gambar-logo.png"}
+const LOGO_SENDIRI={};
+const DOMPET='<svg viewBox="0 0 24 24"><path d="M5 7V5.5L16 3v4M4 7h16v13H4z"/><path d="M14.5 11.5c-1-1-4-1-4 .5s4 1.2 4 3-3 1.8-4.3.7"/></svg>';
+function ikon(nama){
+ const box=el("div","ico"),cocok=LOGO.find(([pola])=>pola.test(nama||""));
+ const inisial=()=>{
+  if(!nama){box.className="ico";box.innerHTML=DOMPET;return}
+  box.className="ico teks";box.textContent=nama.replace(/^bank\s+/i,"").slice(0,3).toUpperCase();
+ };
+ if(!cocok){inisial();return box}
+ const domain=cocok[1];
+ const sumber=[LOGO_SENDIRI[domain],"https://www.google.com/s2/favicons?sz=128&domain="+domain,"https://icons.duckduckgo.com/ip3/"+domain+".ico"].filter(Boolean);
+ const img=new Image();let i=0;img.alt=nama;
+ const lanjut=()=>{i<sumber.length?img.src=sumber[i++]:inisial()};
+ img.onerror=lanjut;
+ img.onload=()=>{if(img.naturalWidth<32&&img.src.includes("google.com"))lanjut()};
+ box.className="ico logo";box.append(img);lanjut();return box;
+}
+const tanggal=t=>new Date(t).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"})+" "+new Date(t).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"});
+function openDetail(x){
+ const k=cache()[x.id]||{},done=confirmed().has(x.id);
+ const data=[["Nominal",rp(x.grossAmount)],["Waktu (WIB)",tanggal(x.transactionTime)],["Bayar dari",k.issuer||"…"],["Metode",k.method||"…"],["No. Transaksi",k.sn||"…"],["TRX ID",x.orderId],["Status",x.status==="completed"?"Berhasil":x.status]];
+ $("detailInfo").replaceChildren(...data.map(([l,v])=>{const d=el("div","dl");d.append(el("span","",l),el("b","",v));return d}));
+ $("bOk").textContent=done?"✓ Dikonfirmasi":"Konfirmasi";$("bOk").className=done?"done":"";
+ $("bOk").onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render();openDetail(x)};
+ $("detailText").textContent=Object.entries(x.raw||{}).map(([a,v])=>a+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data.";
+ if(!$("detail").open)$("detail").showModal();
+}
 function render(){
  const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed(),k=cache();
  shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
+ if($("nom").value==="kembar"){const jml={};for(const x of shown)jml[x.grossAmount]=(jml[x.grossAmount]||0)+1;
+  shown=shown.filter(x=>jml[x.grossAmount]>1)}
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
  $("mAvg").textContent=rp(ok.length?total/ok.length:0);
  $("rows").replaceChildren(...shown.map(x=>{
-  const tr=document.createElement("tr");
-  const cell=(l,v)=>{const td=tr.insertCell();td.dataset.l=l;td.append(v)};
-  cell("Waktu",wib(x.transactionTime));cell("TRX ID",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
-  cell("Status",x.status==="completed"?"Berhasil":x.status);
-  const b=document.createElement("button");
-  b.textContent=c.has(x.id)?"✓ Dikonfirmasi":"Konfirmasi";b.className=c.has(x.id)?"done":"";
-  b.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
-  cell("Cek",b);
-  const d=document.createElement("button");d.textContent="Detail";
-  d.onclick=()=>{$("detailText").textContent=Object.entries(x.raw||{}).map(([k,v])=>k+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data. Pastikan Worker sudah diperbarui.";$("detail").showModal()};
-  cell("Data",d);return tr;
+  const berhasil=x.status==="completed";
+  const item=el("div","item");item.tabIndex=0;item.setAttribute("role","button");
+  const ico=ikon(k[x.id]?.issuer);
+  const info=el("div","");
+  info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),el("div","time",tanggal(x.transactionTime)),el("div","via","Bayar via "+(k[x.id]?.issuer||"…")+(c.has(x.id)?" ✓ Dikonfirmasi":"")));
+  const body=el("div","body");body.append(info,el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
+  item.append(ico,body);
+  item.onclick=()=>openDetail(x);
+  item.onkeydown=e=>{if(e.key==="Enter")openDetail(x)};
+  return item;
  }));
+ if(!shown.length)$("rows").append(el("div","empty","Belum ada transaksi."));
  draw(ok);
 }
 function draw(ok){
@@ -174,7 +244,7 @@ function draw(ok){
 for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>range(+b.dataset.d);
 $("date").max=to;
 $("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(const b of document.querySelectorAll("[data-d]"))b.className="";load()};
-$("q").oninput=$("type").onchange=$("jamA").onchange=$("jamB").onchange=render;
+$("q").oninput=$("type").onchange=$("nom").onchange=$("jamA").onchange=$("jamB").onchange=render;
 const toggle=id=>{$(id).setAttribute("aria-pressed",$(id).classList.toggle("active"));render()};
 $("bJam").onclick=()=>toggle("bJam");
 $("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&from===to)range(30)};
