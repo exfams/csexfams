@@ -1,0 +1,143 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2196F3">
+<title>FamsssPay Mutasi QRIS</title>
+<link rel="icon" href="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Gabarito,sans-serif;background:#f0f4f9;color:#111827;padding:20px 16px}
+.container{max-width:1100px;margin:auto}[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.header{justify-content:space-between;margin-bottom:16px}
+.title{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:700}
+.title img{width:95px;height:50px;object-fit:contain;border-radius:14px;background:#fff;padding:4px}
+.sub{font-size:13px;color:#6b7280}
+input,select,textarea,button{font:13px Gabarito,sans-serif;border:1.5px solid #e5e7eb;border-radius:9px;padding:7px 10px;background:#fff;color:#111827}
+button{cursor:pointer;font-weight:600;color:#2196f3;border-color:#2196f3;background:#eff6ff}
+button.active,button.main{background:#2196f3;color:#fff}button.done{background:#16a34a;border-color:#16a34a;color:#fff}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:14px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metrics .card{font-size:11px;color:#6b7280}.metrics b{display:block;font-size:20px;color:#111827;margin-top:4px}
+.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}
+th{background:#2196f3;color:#fff;font-size:12px;text-align:left;padding:12px 14px}
+td{padding:9px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:nowrap}
+@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}
+table{min-width:0}thead{display:none}tr{display:block;padding:8px 0;border-bottom:1px solid #e5e7eb}
+td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px;white-space:normal}td:before{content:attr(data-l);color:#9ca3af}}
+</style></head><body><div class="container">
+<div class="row header"><div><div class="title"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png" alt="Logo">Mutasi QRIS</div>
+<div class="sub" id="who"></div></div></div>
+<p class="sub" id="msg" role="status"></p>
+<section id="connect" class="card row" hidden><input id="url" placeholder="https://nama.akun.workers.dev" size="36"><input id="pw" type="password" placeholder="ADMIN_PASSWORD"><button class="main" id="bConnect">Hubungkan</button></section>
+<section id="login" class="card" hidden>
+ <div class="row"><input id="phone" placeholder="628xxxxxxxxxx"><input id="password" type="password" placeholder="Password Shopee"></div>
+ <textarea id="report" rows="4" style="width:100%;margin:8px 0" placeholder="Device report"></textarea>
+ <div class="row"><button class="main" id="bOtp">Kirim OTP</button><input id="otp" placeholder="Kode OTP"><button id="bVerify">Verifikasi</button></div>
+</section>
+<section id="pick" class="card row" hidden><select id="choice"></select><button class="main" id="bPick">Pilih</button></section>
+<section id="dash" hidden>
+ <div class="row" style="margin-bottom:12px"><button data-d="1">Hari Ini</button><button data-d="7">7 Hari</button><button data-d="30">30 Hari</button>
+ <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar</button></div>
+ <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
+ <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
+ <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari ID / nominal"><select id="type"></select></div>
+ <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>ID order</th><th>Nominal</th><th>Jenis</th><th>Status</th><th>Dikonfirmasi</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section></div>
+<script>
+const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
+const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
+const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
+const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
+const confirmed=()=>{try{return new Set(JSON.parse(localStorage.getItem("confirmed")||"[]"))}catch{return new Set()}};
+async function api(name,body={}){
+ $("msg").textContent="Memproses...";
+ const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(k)||""]));
+ let r;
+ try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+sessionStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
+ catch(e){view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek URL dan ALLOWED_ORIGIN.";throw e}
+ if(r.status===401){sessionStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
+ const d=await r.json();$("msg").textContent=d.error||"";
+ if(d.error)throw new Error(d.error);
+ for(const k of KEYS)if(d[k])localStorage.setItem(k,d[k]);
+ return d;
+}
+function view(id){for(const s of ["connect","login","pick","dash"])$(s).hidden=s!==id}
+function choose(list,next){step=next;$("choice").replaceChildren(...list.map(x=>new Option(x.name,x.id)));view("pick")}
+async function init(){
+ $("url").value=localStorage.getItem("apiUrl")||"";
+ if(!$("url").value||!sessionStorage.getItem("pw"))return view("connect");
+ const s=await api("status");$("who").textContent=s.merchant||"";
+ if(!s.loggedIn)return view("login");
+ if(!s.ready)return choose((await api("stores")).stores,"store");
+ view("dash");range(1);
+}
+function range(n){
+ to=day(Date.now());from=day(Date.now()-(n-1)*864e5);$("date").value="";
+ for(const b of document.querySelectorAll("[data-d]"))b.className=b.dataset.d==n?"active":"";
+ load();
+}
+async function load(){
+ all=[];render();
+ const d=await api("history",{from,to});all=d.rows;
+ const old=$("type").value,types=[...new Set(all.map(x=>x.paymentType))];
+ $("type").replaceChildren(new Option("Semua jenis",""),...types.map(v=>new Option(v,v)));
+ $("type").value=types.includes(old)?old:"";
+ render();
+ if(d.truncated)$("msg").textContent="Data terpotong (maks. 400 transaksi). Total belum lengkap, persempit rentang.";
+}
+function render(){
+ const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed();
+ shown=all.filter(x=>(!t||x.paymentType===t)&&(x.orderId+" "+x.id+" "+x.grossAmount).toLowerCase().includes(q));
+ const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
+ $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
+ $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
+ $("mAvg").textContent=rp(ok.length?total/ok.length:0);
+ $("rows").replaceChildren(...shown.map(x=>{
+  const tr=document.createElement("tr");
+  const cell=(l,v)=>{const td=tr.insertCell();td.dataset.l=l;td.append(v)};
+  cell("Waktu",wib(x.transactionTime));cell("ID order",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Jenis",x.paymentType);
+  cell("Status",x.status==="completed"?"Berhasil":x.status);
+  const b=document.createElement("button");
+  b.textContent=c.has(x.id)?"✓ Dikonfirmasi":"Konfirmasi";b.className=c.has(x.id)?"done":"";
+  b.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
+  cell("Cek",b);return tr;
+ }));
+ draw(ok);
+}
+function draw(ok){
+ const single=from===to,sorted=[...ok].reverse();
+ let labels,values;
+ if(single){labels=sorted.map(x=>new Date(x.transactionTime).toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}));values=sorted.map(x=>x.grossAmount)}
+ else{const sums={};for(let t=Date.parse(from+"T12:00:00+07:00");day(t)<=to;t+=864e5)sums[day(t)]=0;
+  for(const x of ok)sums[day(x.transactionTime)]+=x.grossAmount;
+  labels=Object.keys(sums).map(k=>k.slice(8)+"/"+k.slice(5,7));values=Object.values(sums)}
+ $("chartTitle").textContent=single?"Transaksi "+from:"Total harian "+from+" s.d. "+to;
+ if(!window.Chart)return;
+ if(chart)chart.destroy();
+ chart=new Chart($("chart"),{type:"line",data:{labels,datasets:[{data:values,borderColor:"#2196f3",backgroundColor:"#2196f314",fill:true,tension:.3,pointRadius:4}]},
+  options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rp(c.raw)}}},scales:{y:{beginAtZero:true}}}});
+}
+for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>range(+b.dataset.d);
+$("date").max=to;
+$("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(const b of document.querySelectorAll("[data-d]"))b.className="";load()};
+$("q").oninput=$("type").onchange=render;
+$("bLoad").onclick=load;
+$("bConnect").onclick=()=>{
+ const u=$("url").value.trim().replace(new RegExp("/+$"),"");
+ if(!u.startsWith("https://"))return void($("msg").textContent="URL harus diawali https://");
+ localStorage.setItem("apiUrl",u);sessionStorage.setItem("pw",$("pw").value);init();
+};
+$("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
+$("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
+$("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
+$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(k);sessionStorage.removeItem("pw");location.reload()};
+$("bCsv").onclick=()=>{
+ const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed();
+ const csv=[["waktu","id_order","nominal","jenis","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,x.paymentType,x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="mutasi.csv";a.click();
+};
+init();
+</script></body></html>
