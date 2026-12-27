@@ -29,6 +29,7 @@ button.active,button.main{background:#2196f3;color:#fff}button.done{background:#
 .item:last-child .body{border-bottom:0}
 .name{font-size:16px;color:#222}.time{font-size:13px;color:#777;margin-top:8px}.via{font-size:13px;color:#2196f3;margin-top:4px}
 .amt{font-size:16px;color:#2bb35a;white-space:nowrap}.amt.off{color:#9ca3af}
+.kanan{text-align:right}.note{font-size:12px;color:#d97706;margin-top:8px}
 .empty{padding:24px;text-align:center;color:#6b7280;font-size:13px}
 #detail{margin:auto;width:420px;max-width:92vw;border:0;border-radius:16px;padding:16px}
 #detail::backdrop{background:#0006}
@@ -58,7 +59,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option></select></div>
- <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="time" id="jamA" value="16:05" aria-label="Dari jam"><span class="sub">s.d.</span><input type="time" id="jamB" value="08:30" aria-label="Sampai jam"><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
+ <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
  <div class="card list" id="rows"></div>
 </section></div>
 <dialog id="detail">
@@ -74,6 +75,12 @@ const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
 let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
+const JAM_MULAI=SLOT==="2"?"16.05":"21.05",JAM_SELESAI="08.30",POTONGAN=SLOT==="2"?2000:1000,BATAS=5000;
+$("jamA").value=JAM_MULAI;$("jamB").value=JAM_SELESAI;
+function jamOffline(t){
+ const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
+ return m>=menit(JAM_MULAI)||m<=menit(JAM_SELESAI);
+}
 const DEMO=["localhost","127.0.0.1",""].includes(location.hostname)||location.protocol.startsWith("vscode");
 const DEMO_DETAIL={},DEMO_DATA=[
  [0,"21:11",1,"DANA"],[0,"21:02",1000,"GoPay"],[0,"20:16",2300,"OVO"],[0,"19:39",30500,"DANA"],
@@ -156,7 +163,7 @@ function options(){
  $("type").value=list.includes(old)?old:"";
 }
 const on=id=>$(id).classList.contains("active");
-const menit=v=>+v.slice(0,2)*60+ +v.slice(3,5);
+const menit=v=>{let d=v.replace(/\D/g,"");if(d.length<3)d+="00";d=d.padStart(4,"0");return +d.slice(0,2)*60+ +d.slice(2,4)};
 function cocokWaktu(t){
  const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
  if(on("bSenin")&&w.getUTCDay()!==1)return false;
@@ -194,10 +201,10 @@ function ikon(nama){
  img.onload=()=>{if(img.naturalWidth<32&&img.src.includes("google.com"))lanjut()};
  box.className="ico logo";box.append(img);lanjut();return box;
 }
-const tanggal=t=>new Date(t).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"})+" "+new Date(t).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"});
+const tanggal=t=>new Date(t).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"})+" "+new Date(t).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}).replace(":",".")+" WIB";
 function openDetail(x){
  const k=cache()[x.id]||{},done=confirmed().has(x.id);
- const data=[["Nominal",rp(x.grossAmount)],["Waktu (WIB)",tanggal(x.transactionTime)],["Bayar dari",k.issuer||"…"],["Metode",k.method||"…"],["No. Transaksi",k.sn||"…"],["TRX ID",x.orderId],["Status",x.status==="completed"?"Berhasil":x.status]];
+ const data=[["Nominal",rp(x.grossAmount)],["Waktu",tanggal(x.transactionTime)],["Bayar dari",k.issuer||"…"],["Metode",k.method||"…"],["No. Transaksi",k.sn||"…"],["TRX ID",x.orderId],["Status",x.status==="completed"?"Berhasil":x.status]];
  $("detailInfo").replaceChildren(...data.map(([l,v])=>{const d=el("div","dl");d.append(el("span","",l),el("b","",v));return d}));
  $("bOk").textContent=done?"✓ Dikonfirmasi":"Konfirmasi";$("bOk").className=done?"done":"";
  $("bOk").onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render();openDetail(x)};
@@ -208,7 +215,8 @@ function render(){
  const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed(),k=cache();
  shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
  if($("nom").value==="kembar"){const jml={};for(const x of shown)jml[x.grossAmount]=(jml[x.grossAmount]||0)+1;
-  shown=shown.filter(x=>jml[x.grossAmount]>1)}
+  shown=shown.filter(x=>jml[x.grossAmount]>1).sort((a,b)=>b.grossAmount-a.grossAmount)}
+ else if(on("bJam")||on("bSenin")){const besar=x=>x.grossAmount>BATAS?x.grossAmount:0;shown.sort((a,b)=>besar(b)-besar(a))}
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
@@ -219,7 +227,9 @@ function render(){
   const ico=ikon(k[x.id]?.issuer);
   const info=el("div","");
   info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),el("div","time",tanggal(x.transactionTime)),el("div","via","Bayar via "+(k[x.id]?.issuer||"…")+(c.has(x.id)?" ✓ Dikonfirmasi":"")));
-  const body=el("div","body");body.append(info,el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
+  const kanan=el("div","kanan");kanan.append(el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
+  if(berhasil&&x.grossAmount>BATAS&&(on("bSenin")||jamOffline(x.transactionTime)))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(on("bSenin")?" hari Senin)":" jam offline)")));
+  const body=el("div","body");body.append(info,kanan);
   item.append(ico,body);
   item.onclick=()=>openDetail(x);
   item.onkeydown=e=>{if(e.key==="Enter")openDetail(x)};
@@ -229,7 +239,7 @@ function render(){
  draw(ok);
 }
 function draw(ok){
- const single=from===to,sorted=[...ok].reverse();
+ const single=from===to,sorted=[...ok].sort((a,b)=>Date.parse(a.transactionTime)-Date.parse(b.transactionTime));
  let labels,values;
  if(single){labels=sorted.map(x=>new Date(x.transactionTime).toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}));values=sorted.map(x=>x.grossAmount)}
  else{const sums={};for(let t=Date.parse(from+"T12:00:00+07:00");day(t)<=to;t+=864e5)sums[day(t)]=0;
