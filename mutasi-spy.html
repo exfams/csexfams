@@ -19,12 +19,12 @@ button.active,button.main{background:#2196f3;color:#fff}button.done{background:#
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:14px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .metrics .card{font-size:11px;color:#6b7280}.metrics b{display:block;font-size:20px;color:#111827;margin-top:4px}
-.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}
-th{background:#2196f3;color:#fff;font-size:12px;text-align:left;padding:12px 14px}
-td{padding:9px 14px;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:nowrap}
+.table{padding:0;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1150px}
+th{background:#2196f3;color:#fff;font-size:12px;text-align:left;padding:16px 20px;white-space:nowrap}
+td{padding:18px 20px;line-height:1.5;border-bottom:1px solid #f3f4f6;font-size:13px;white-space:nowrap}
 @media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}
-table{min-width:0}thead{display:none}tr{display:block;padding:8px 0;border-bottom:1px solid #e5e7eb}
-td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 14px;white-space:normal}td:before{content:attr(data-l);color:#9ca3af}}
+table{min-width:0}thead{display:none}tr{display:block;padding:16px 0;border-bottom:8px solid #f0f4f9}
+td{display:flex;justify-content:space-between;gap:10px;border:0;padding:8px 18px;white-space:normal;word-break:break-word;text-align:right}td:before{content:attr(data-l);color:#9ca3af}}
 .tabs{margin-bottom:12px}.tabs button{flex:1;padding:10px}
 @keyframes kiri{from{transform:translateX(-40px);opacity:0}}@keyframes kanan{from{transform:translateX(40px);opacity:0}}
 body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animation:none!important}}
@@ -42,12 +42,13 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
 <section id="pick" class="card row" hidden><select id="choice"></select><button class="main" id="bPick">Pilih</button></section>
 <section id="dash" hidden>
  <div class="row" style="margin-bottom:12px"><button data-d="1">Hari Ini</button><button data-d="7">7 Hari</button><button data-d="30">30 Hari</button>
- <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar akun ini</button></div>
+ <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar akun ini</button><button id="bLock">Kunci dashboard</button></div>
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
- <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari ID, nominal, DANA"><select id="type"></select></div>
- <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>ID order</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select></div>
+ <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="time" id="jamA" value="16:05" aria-label="Dari jam"><span class="sub">s.d.</span><input type="time" id="jamB" value="08:30" aria-label="Sampai jam"><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
+ <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>RRN QRIS</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section></div>
 <dialog id="detail" style="margin:auto;max-width:92vw;border:0;border-radius:16px;padding:16px"><pre id="detailText" style="white-space:pre-wrap;word-break:break-all;margin-bottom:10px"></pre><form method="dialog"><button>Tutup</button></form></dialog>
 <script>
@@ -62,9 +63,9 @@ async function api(name,body={}){
  $("msg").textContent="Memproses...";
  const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(store(k))||""]));
  let r;
- try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+sessionStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
+ try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+localStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
  catch(e){view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek URL dan ALLOWED_ORIGIN.";throw e}
- if(r.status===401){sessionStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
+ if(r.status===401){localStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
  const d=await r.json();$("msg").textContent=d.error||"";
  if(d.error)throw new Error(d.error);
  for(const k of KEYS)if(d[k])localStorage.setItem(store(k),d[k]);
@@ -74,7 +75,7 @@ function view(id){for(const s of ["connect","login","pick","dash"])$(s).hidden=s
 function choose(list,next){step=next;$("choice").replaceChildren(...list.map(x=>new Option(x.name,x.id)));view("pick")}
 async function init(){
  $("url").value=localStorage.getItem("apiUrl")||"";
- if(!$("url").value||!sessionStorage.getItem("pw"))return view("connect");
+ if(!$("url").value||!localStorage.getItem("pw"))return view("connect");
  const s=await api("status");$("who").textContent=s.merchant||"Akun "+SLOT+" belum login";
  if(s.merchant){localStorage.setItem(store("name"),s.merchant);tabs()}
  if(!s.loggedIn)return view("login");
@@ -119,9 +120,18 @@ function options(){
  $("type").replaceChildren(new Option("Semua penerbit",""),...list.map(v=>new Option(v,v)));
  $("type").value=list.includes(old)?old:"";
 }
+const on=id=>$(id).classList.contains("active");
+const menit=v=>+v.slice(0,2)*60+ +v.slice(3,5);
+function cocokWaktu(t){
+ const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
+ if(on("bSenin")&&w.getUTCDay()!==1)return false;
+ if(!on("bJam")||!$("jamA").value||!$("jamB").value)return true;
+ const a=menit($("jamA").value),b=menit($("jamB").value);
+ return a<=b?m>=a&&m<=b:m>=a||m<=b;
+}
 function render(){
  const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed(),k=cache();
- shown=all.filter(x=>(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
+ shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
@@ -129,7 +139,7 @@ function render(){
  $("rows").replaceChildren(...shown.map(x=>{
   const tr=document.createElement("tr");
   const cell=(l,v)=>{const td=tr.insertCell();td.dataset.l=l;td.append(v)};
-  cell("Waktu",wib(x.transactionTime));cell("ID order",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
+  cell("Waktu",wib(x.transactionTime));cell("RRN QRIS",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
   cell("Status",x.status==="completed"?"Berhasil":x.status);
   const b=document.createElement("button");
   b.textContent=c.has(x.id)?"✓ Dikonfirmasi":"Konfirmasi";b.className=c.has(x.id)?"done":"";
@@ -157,12 +167,16 @@ function draw(ok){
 for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>range(+b.dataset.d);
 $("date").max=to;
 $("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(const b of document.querySelectorAll("[data-d]"))b.className="";load()};
-$("q").oninput=$("type").onchange=render;
+$("q").oninput=$("type").onchange=$("jamA").onchange=$("jamB").onchange=render;
+const toggle=id=>{$(id).setAttribute("aria-pressed",$(id).classList.toggle("active"));render()};
+$("bJam").onclick=()=>toggle("bJam");
+$("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&from===to)range(30)};
+$("bLock").onclick=()=>{localStorage.removeItem("pw");location.reload()};
 $("bLoad").onclick=load;
 $("bConnect").onclick=()=>{
  const u=$("url").value.trim().replace(new RegExp("/+$"),"");
  if(!u.startsWith("https://"))return void($("msg").textContent="URL harus diawali https://");
- localStorage.setItem("apiUrl",u);sessionStorage.setItem("pw",$("pw").value);init();
+ localStorage.setItem("apiUrl",u);localStorage.setItem("pw",$("pw").value);init();
 };
 $("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
 $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
@@ -170,7 +184,7 @@ $("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
 $("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));location.reload()};
 $("bCsv").onclick=()=>{
  const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
- const csv=[["waktu","id_order","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
+ const csv=[["waktu","rrn_qris","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="mutasi.csv";a.click();
 };
 function tabs(){for(const b of document.querySelectorAll("[data-a]")){
