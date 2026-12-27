@@ -48,7 +48,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select></div>
  <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="time" id="jamA" value="16:05" aria-label="Dari jam"><span class="sub">s.d.</span><input type="time" id="jamB" value="08:30" aria-label="Sampai jam"><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
- <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>RRN QRIS</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="card table"><table><thead><tr><th>Waktu (WIB)</th><th>TRX ID</th><th>Nominal</th><th>Bayar dari</th><th>Metode</th><th>No. Transaksi</th><th>Status</th><th>Dikonfirmasi</th><th>Data asli</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section></div>
 <dialog id="detail" style="margin:auto;max-width:92vw;border:0;border-radius:16px;padding:16px"><pre id="detailText" style="white-space:pre-wrap;word-break:break-all;margin-bottom:10px"></pre><form method="dialog"><button>Tutup</button></form></dialog>
 <script>
@@ -88,16 +88,23 @@ function range(n){
  load();
 }
 async function load(){
- all=[];render();
- const d=await api("history",{from,to});all=d.rows;
- options();
- render();
- const note=d.truncated?"Data terpotong (maks. 400 transaksi). Total belum lengkap, persempit rentang. ":"";
+ const me=++muat;++run;all=[];render();
+ const found=new Map();let windows,cut=false;
+ for(let i=0;i<40;i++){
+  const d=await api("history",{from,to,windows});
+  if(me!==muat)return;
+  for(const x of d.rows)found.set(x.id,x);
+  all=[...found.values()].sort((a,b)=>Date.parse(b.transactionTime)-Date.parse(a.transactionTime));
+  cut=cut||d.truncated;windows=d.pending;options();render();
+  if(!windows||!windows.length)break;
+  $("msg").textContent="Memuat... "+all.length+" transaksi";
+ }
+ const note=cut||windows&&windows.length?"Data belum lengkap, total bisa kurang. Persempit rentang. ":"";
  $("msg").textContent=note;
  await details(note);
 }
 const cache=()=>{try{return JSON.parse(localStorage.getItem("details")||"{}")}catch{return {}}};
-let run=0;
+let run=0,muat=0;
 async function details(note){
  const me=++run,known=cache(),todo=all.filter(x=>!known[x.id]);
  for(let i=0;i<todo.length;i+=5){
@@ -139,7 +146,7 @@ function render(){
  $("rows").replaceChildren(...shown.map(x=>{
   const tr=document.createElement("tr");
   const cell=(l,v)=>{const td=tr.insertCell();td.dataset.l=l;td.append(v)};
-  cell("Waktu",wib(x.transactionTime));cell("RRN QRIS",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
+  cell("Waktu",wib(x.transactionTime));cell("TRX ID",x.orderId);cell("Nominal",rp(x.grossAmount));cell("Bayar dari",k[x.id]?.issuer||"…");cell("Metode",k[x.id]?.method||"…");cell("No. Transaksi",k[x.id]?.sn||"…");
   cell("Status",x.status==="completed"?"Berhasil":x.status);
   const b=document.createElement("button");
   b.textContent=c.has(x.id)?"✓ Dikonfirmasi":"Konfirmasi";b.className=c.has(x.id)?"done":"";
