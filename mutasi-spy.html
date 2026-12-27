@@ -74,7 +74,7 @@ const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
 let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
-const DEMO=true;
+const DEMO=["localhost","127.0.0.1",""].includes(location.hostname)||location.protocol.startsWith("vscode");
 const DEMO_DETAIL={},DEMO_DATA=[
  [0,"21:11",1,"DANA"],[0,"21:02",1000,"GoPay"],[0,"20:16",2300,"OVO"],[0,"19:39",30500,"DANA"],
  [0,"19:29",2100,"ShopeePay"],[0,"18:57",4000,"BCA"],[0,"18:55",1000,"DANA"],
