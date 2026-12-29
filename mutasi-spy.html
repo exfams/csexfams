@@ -43,7 +43,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
 </style></head><body><div class="container">
 <div class="row header"><div><div class="title"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png" alt="Logo">Mutasi QRIS</div>
 <div class="sub" id="who"></div></div></div>
-<div class="row tabs"><button data-a="1">Akun 1</button><button data-a="2">Akun 2</button></div>
+<div class="row tabs"><button data-a="2">Akun 2</button><button data-a="1">Akun 1</button></div>
 <p class="sub" id="msg" role="status"></p>
 <section id="connect" class="card row" hidden><input id="url" placeholder="https://nama.akun.workers.dev" size="36"><input id="pw" type="password" placeholder="ADMIN_PASSWORD"><button class="main" id="bConnect">Hubungkan</button></section>
 <section id="login" class="card" hidden>
@@ -58,7 +58,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
- <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari RRN, nominal, DANA"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option></select></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari transaksi bulan ini" size="28"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option></select></div>
  <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
  <div class="card list" id="rows"></div>
 </section></div>
@@ -70,7 +70,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
 </dialog>
 <script>
 const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
-const SLOT=sessionStorage.getItem("slot")==="2"?"2":"1",store=k=>SLOT==="2"?k+"2":k;
+const SLOT=sessionStorage.getItem("slot")==="1"?"1":"2",store=k=>SLOT==="2"?k+"2":k;
 const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
@@ -92,7 +92,17 @@ const DEMO_DETAIL={},DEMO_DATA=[
  return {id,orderId:"TRX-DEMO-"+(1000+i),grossAmount:nominal,status:"completed",transactionTime:day(Date.now()-ago*864e5)+"T"+jam+":00+07:00",raw:{}};
 });
 const confirmed=()=>{try{return new Set(JSON.parse(localStorage.getItem("confirmed")||"[]"))}catch{return new Set()}};
+const LAMA_LOGIN=30*864e5;
+function masaHabis(){
+ const sejak=+localStorage.getItem("loginSejak");
+ if(!sejak||Date.now()-sejak<LAMA_LOGIN)return false;
+ for(const k of KEYS){localStorage.removeItem(k);localStorage.removeItem(k+"2")}
+ localStorage.removeItem("pw");localStorage.removeItem("loginSejak");
+ view("connect");$("msg").textContent="Login sudah 30 hari. Silakan login lagi.";
+ return true;
+}
 async function api(name,body={}){
+ if(masaHabis())throw new Error("Masa login habis");
  $("msg").textContent="Memproses...";
  const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(store(k))||""]));
  let r;
@@ -109,11 +119,13 @@ function choose(list,next){step=next;$("choice").replaceChildren(...list.map(x=>
 async function init(){
  if(DEMO){$("who").textContent="Mode demo (data contoh)";view("dash");return range(1)}
  $("url").value=localStorage.getItem("apiUrl")||"";
+ if(masaHabis())return;
  if(!$("url").value||!localStorage.getItem("pw"))return view("connect");
  const s=await api("status");$("who").textContent=s.merchant||"Akun "+SLOT+" belum login";
  if(s.merchant){localStorage.setItem(store("name"),s.merchant);tabs()}
  if(!s.loggedIn)return view("login");
  if(!s.ready)return choose((await api("stores")).stores,"store");
+ if(!localStorage.getItem("loginSejak")&&localStorage.getItem("session")&&localStorage.getItem("session2"))localStorage.setItem("loginSejak",Date.now());
  view("dash");range(1);
 }
 function range(n){
@@ -125,7 +137,7 @@ async function load(){
  if(DEMO){all=DEMO_DATA.filter(x=>day(x.transactionTime)>=from&&day(x.transactionTime)<=to);options();return render()}
  const me=++muat;++run;all=[];render();
  const found=new Map();let windows,cut=false;
- for(let i=0;i<40;i++){
+ for(let i=0;i<200;i++){
   const d=await api("history",{from,to,windows});
   if(me!==muat)return;
   for(const x of d.rows)found.set(x.id,x);
@@ -137,6 +149,13 @@ async function load(){
  const note=cut||windows&&windows.length?"Data belum lengkap, total bisa kurang. Persempit rentang. ":"";
  $("msg").textContent=note;
  await details(note);
+}
+function cari(){
+ const akhir=day(Date.now()),awal=akhir.slice(0,8)+"01";
+ if(!$("q").value.trim()||(from===awal&&to===akhir))return render();
+ from=awal;to=akhir;$("date").value="";
+ for(const b of document.querySelectorAll("[data-d]"))b.className="";
+ load();
 }
 const cache=()=>{if(DEMO)return DEMO_DETAIL;try{return JSON.parse(localStorage.getItem("details")||"{}")}catch{return {}}};
 let run=0,muat=0;
@@ -256,7 +275,8 @@ function draw(ok){
 for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>range(+b.dataset.d);
 $("date").max=to;
 $("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(const b of document.querySelectorAll("[data-d]"))b.className="";load()};
-$("q").oninput=$("type").onchange=$("nom").onchange=$("jamA").onchange=$("jamB").onchange=render;
+$("type").onchange=$("nom").onchange=$("jamA").onchange=$("jamB").onchange=render;
+$("q").oninput=cari;
 const toggle=id=>{$(id).setAttribute("aria-pressed",$(id).classList.toggle("active"));render()};
 $("bJam").onclick=()=>toggle("bJam");
 $("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&(seninTerbaru()<from||seninTerbaru()>to))range(7)};
@@ -270,7 +290,7 @@ $("bConnect").onclick=()=>{
 $("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
 $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
 $("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
-$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));location.reload()};
+$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));localStorage.removeItem("loginSejak");location.reload()};
 $("bCsv").onclick=()=>{
  const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
  const csv=[["waktu","rrn_qris","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
@@ -279,12 +299,12 @@ $("bCsv").onclick=()=>{
 function tabs(){for(const b of document.querySelectorAll("[data-a]")){
  b.textContent=localStorage.getItem(b.dataset.a==="2"?"name2":"name")||"Akun "+b.dataset.a;
  b.className=b.dataset.a===SLOT?"active":""}}
-function go(n){if(n===SLOT)return;sessionStorage.setItem("slot",n);sessionStorage.setItem("anim",n==="2"?"kanan":"kiri");location.reload()}
+function go(n){if(n===SLOT)return;sessionStorage.setItem("slot",n);sessionStorage.setItem("anim",n==="1"?"kanan":"kiri");location.reload()}
 for(const b of document.querySelectorAll("[data-a]"))b.onclick=()=>go(b.dataset.a);
 let sx=null,sy=0;
 addEventListener("touchstart",e=>{sx=e.touches.length>1||e.target.closest("input,textarea,select,canvas,dialog,.table")&&innerWidth>700?null:e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
- if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?"2":"1")});
+ if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy))go(dx<0?"1":"2")});
 const anim=sessionStorage.getItem("anim");sessionStorage.removeItem("anim");
 if(anim)document.querySelector(".container").style.animation=anim+" .25s ease-out";
 tabs();init();
