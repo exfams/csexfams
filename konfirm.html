@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Dashboard Konfirmasi Saldo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a;padding:16px}
+.wrap{max-width:480px;margin:0 auto}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(15,23,42,.07)}
+h2{font-size:17px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+button{border:0;border-radius:10px;padding:12px;font-size:14px;font-weight:700;color:#fff;background:#2563eb;cursor:pointer}
+button:disabled{opacity:.5}
+.full{width:100%;margin-top:16px}
+.hijau{background:#16a34a}.merah{background:#dc2626}.abu{background:#64748b}
+.drop{display:block;border:2px dashed #94a3b8;border-radius:12px;padding:22px;text-align:center;color:#64748b;cursor:pointer}
+.drop img,.foto{max-width:100%;max-height:320px;border-radius:10px;display:block;margin:0 auto}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:14px}
+.kecil{font-size:12px;color:#64748b;line-height:1.6;word-break:break-word}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase}
+.pending,.diproses,.cek_manual{background:#fef3c7;color:#92400e}
+.sukses{background:#dcfce7;color:#166534}
+.ditolak{background:#fee2e2;color:#991b1b}
+.saldo{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+.saldo b{display:block;font-size:26px;margin-top:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="login">
+    <h2>Login Admin</h2>
+    <input type="password" id="key" placeholder="Kata sandi admin">
+    <button class="full" id="masuk">Masuk</button>
+  </div>
+
+  <div class="card" id="kosong" hidden>
+    <h2>Dashboard Konfirmasi Saldo</h2>
+    <div class="kecil">Buka dari tombol pada pesan Telegram.</div>
+  </div>
+
+  <div class="card" id="detail" hidden>
+    <h2 id="judul"></h2>
+    <div id="info"></div>
+    <img class="foto" id="foto" alt="Bukti transfer">
+    <label>Nominal yang dimasukkan (Rp)</label>
+    <input type="number" id="nominal">
+    <div class="row">
+      <button class="hijau" id="ok">Konfirmasi Saldo</button>
+      <button class="merah" id="no">Tolak</button>
+    </div>
+  </div>
+</div>
+<script>
+// GANTI dengan alamat Worker Anda (tanpa / di akhir)
+var WORKER_URL = "https://kostum-konfir.famssspay.workers.dev";
+
+var key = sessionStorage.getItem("adminKey") || "";
+var token = "";
+var data = null;
+var el = function (id) { return document.getElementById(id); };
+var rupiah = function (n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); };
+
+function api(path, extra) {
+  return fetch(WORKER_URL + "/api/admin/" + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-admin-key": key },
+    body: JSON.stringify(Object.assign({ token: token }, extra))
+  });
+}
+
+function tampil(id) {
+  ["login", "kosong", "detail"].forEach(function (x) { el(x).hidden = x !== id; });
+}
+
+function muat() {
+  token = location.hash.slice(1);
+  if (!key) return tampil("login");
+  if (!token) return tampil("kosong");
+  api("detail").then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) {
+      alert(j.pesan);
+      sessionStorage.removeItem("adminKey");
+      key = "";
+      return tampil("login");
+    }
+    data = j.data;
+    el("judul").textContent = "#" + data.id + " - " + rupiah(data.a);
+    el("info").textContent = "";
+    ["Nama: " + data.n, "Email: " + data.e, "ID User: " + data.u,
+     "Waktu: " + new Date(data.t).toLocaleString("id-ID"), "Catatan: " + (data.c || "-")]
+      .forEach(function (t) {
+        var x = document.createElement("div");
+        x.className = "kecil";
+        x.textContent = t;
+        el("info").append(x);
+      });
+    el("nominal").value = data.a;
+    el("ok").disabled = false;
+    el("no").disabled = false;
+    el("foto").removeAttribute("src");
+    tampil("detail");
+    api("foto").then(function (r) {
+      if (!r.ok) throw new Error();
+      return r.blob();
+    }).then(function (blob) {
+      el("foto").src = URL.createObjectURL(blob);
+    }).catch(function () { alert("Gagal memuat foto, cek di Telegram"); });
+  }).catch(function () { alert("Tidak bisa terhubung ke Worker"); });
+}
+
+function proses(path, extra) {
+  el("ok").disabled = true;
+  el("no").disabled = true;
+  api(path, extra)
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      alert(j.pesan);
+      if (!j.ok && (j.pesan.indexOf("Ditolak API") === 0 || j.pesan === "Nominal tidak sesuai")) {
+        el("ok").disabled = false;
+        el("no").disabled = false;
+      }
+    })
+    .catch(function () { alert("Koneksi terputus, cek status di Telegram"); });
+}
+
+el("masuk").onclick = function () {
+  key = el("key").value;
+  sessionStorage.setItem("adminKey", key);
+  muat();
+};
+
+el("ok").onclick = function () {
+  var n = Number(el("nominal").value);
+  if (confirm("Masukkan " + rupiah(n) + " ke akun " + data.n + "?")) proses("konfirmasi", { nominal: n });
+};
+
+el("no").onclick = function () {
+  var alasan = prompt("Alasan ditolak:", "Bukti transfer tidak valid");
+  if (alasan !== null) proses("tolak", { alasan: alasan });
+};
+
+window.onhashchange = muat;
+muat();
+</script>
+</body>
+</html>
