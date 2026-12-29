@@ -64,7 +64,7 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
 *{box-shadow:none!important}
 input,select,textarea,button{border-radius:8px}
 .card,.trx,.empty{border-radius:12px}
-.amt,.baru{border-radius:8px}
+.amt,.baru{border-radius:5px}
 input,select,textarea{border:1px solid #bbdefb}
 button{border:1px solid #2196f3;background:#fff}
 button:not(.active):not(.main):not(.done):hover:not(:disabled){background:#e3f2fd}
@@ -103,7 +103,7 @@ button:not(.active):not(.main):not(.done):hover:not(:disabled){background:#e3f2f
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
  </details>
- <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari transaksi bulan ini" size="28"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option><option value="konfirmasi">Nominal dikonfirmasi</option></select></div>
+ <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari transaksi bulan ini" size="28"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="potong">Saldo kepotong -2.000 / -1.000</option><option value="kembar">Nominal sama 2x atau lebih</option><option value="konfirmasi">Nominal dikonfirmasi</option></select></div>
  <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button><b id="jml" style="margin-left:auto;font-size:13px;color:#2196f3"></b></div>
  <div class="list" id="rows"></div>
  <div class="pager" id="pager"><button type="button" id="bPrev" aria-label="Sebelumnya">‹</button><span class="sub" id="hal"></span><button type="button" id="bNext" aria-label="Berikutnya">›</button></div>
@@ -143,15 +143,15 @@ function masaHabis(){
  view("connect");$("msg").textContent="Login sudah 30 hari. Silakan login lagi.";
  return true;
 }
-async function api(name,body={}){
+async function api(name,body={},diam=false){
  if(masaHabis())throw new Error("Masa login habis");
- $("msg").textContent="Memproses...";
+ if(!diam)$("msg").textContent="Memproses...";
  const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(store(k))||""]));
  let r;
  try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+localStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
- catch(e){if($("dash").hidden)view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek koneksi, URL, dan ALLOWED_ORIGIN.";throw e}
+ catch(e){if(diam)throw e;if($("dash").hidden)view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek koneksi, URL, dan ALLOWED_ORIGIN.";throw e}
  if(r.status===401){localStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
- const d=await r.json();$("msg").textContent=d.error||"";
+ const d=await r.json();if(!diam||d.error)$("msg").textContent=d.error||"";
  if(d.error)throw new Error(d.error);
  for(const k of KEYS)if(d[k])localStorage.setItem(store(k),d[k]);
  return d;
@@ -188,6 +188,10 @@ function range(n){
 const tambahHari=(d,n)=>day(Date.parse(d+"T12:00:00+07:00")+n*864e5);
 const bacaTrx=()=>{try{return JSON.parse(localStorage.getItem(store("trx")))}catch{return null}};
 async function load(paksa){
+ sibuk++;
+ try{await muatData(paksa)}finally{sibuk--}
+}
+async function muatData(paksa){
  if(DEMO){all=DEMO_DATA.filter(x=>day(x.transactionTime)>=from&&day(x.transactionTime)<=to);options();return render()}
  const me=++muat;++run;
  const dari=from,ke=to,hariIni=day(Date.now());
@@ -230,7 +234,41 @@ async function load(paksa){
   }
  }
  $("msg").textContent=note;
- await details(note);
+ details(note).catch(()=>{});
+}
+let sibuk=0,cekJalan=false;
+const JEDA_CEK=15000;
+async function cek(){
+ if(DEMO||cekJalan||sibuk||document.hidden||$("dash").hidden)return;
+ const aktif=document.querySelector("[data-d].active"),hariIni=day(Date.now());
+ if(aktif&&to!==day(Date.now()-(+aktif.dataset.d?0:864e5)))return range(+aktif.dataset.d);
+ if(to!==hariIni)return;
+ cekJalan=true;
+ const me=muat;
+ try{
+  const rows=[];let windows;
+  for(let i=0;i<10;i++){
+   const d=await api("history",{from:hariIni,to:hariIni,windows},true);
+   if(me!==muat)return;
+   rows.push(...d.rows);windows=d.pending;
+   if(!windows||!windows.length)break;
+  }
+  const lama=new Map(all.map(x=>[x.id,x.status])),baru=rows.filter(x=>lama.get(x.id)!==x.status);
+  if(!baru.length)return;
+  const gabung=new Map(all.map(x=>[x.id,x]));
+  for(const x of baru)gabung.set(x.id,x);
+  all=[...gabung.values()].sort((a,b)=>Date.parse(b.transactionTime)-Date.parse(a.transactionTime));
+  const simpan=bacaTrx();
+  if(simpan&&simpan.sampai===hariIni){
+   const isi=new Map(simpan.rows.map(x=>[x.id,x]));
+   for(const x of baru)isi.set(x.id,x);
+   try{localStorage.setItem(store("trx"),JSON.stringify({...simpan,rows:[...isi.values()]}))}
+   catch{localStorage.removeItem(store("trx"))}
+  }
+  options();render();
+  details("").catch(()=>{});
+ }catch{}
+ finally{cekJalan=false}
 }
 function cari(){
  const akhir=day(Date.now()),awal=akhir.slice(0,8)+"01";
@@ -267,6 +305,7 @@ function options(){
 const on=id=>$(id).classList.contains("active");
 const menit=v=>{let d=v.replace(/\D/g,"");if(d.length<3)d+="00";d=d.padStart(4,"0");return +d.slice(0,2)*60+ +d.slice(2,4)};
 const hariSenin=t=>new Date(Date.parse(t)+7*36e5).getUTCDay()===1;
+const kenaPotong=x=>x.status==="completed"&&x.grossAmount>=BATAS&&(hariSenin(x.transactionTime)||jamOffline(x.transactionTime));
 const seninTerbaru=()=>{const w=new Date(Date.now()+7*36e5);return day(Date.now()-((w.getUTCDay()+6)%7)*864e5)};
 function cocokWaktu(t){
  const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
@@ -383,6 +422,7 @@ function render(){
  shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&($("nom").value!=="konfirmasi"||c.has(x.id))&&skor(x)>0);
  if($("nom").value==="kembar"){const jml={};for(const x of shown)jml[x.grossAmount]=(jml[x.grossAmount]||0)+1;
   shown=shown.filter(x=>jml[x.grossAmount]>1).sort((a,b)=>b.grossAmount-a.grossAmount)}
+ else if($("nom").value==="potong")shown=shown.filter(kenaPotong).sort((a,b)=>b.grossAmount-a.grossAmount);
  else if(on("bJam")||on("bSenin")){const besar=x=>x.grossAmount>=BATAS?x.grossAmount:0;shown.sort((a,b)=>besar(b)-besar(a))}
  if(q)shown.sort((a,b)=>skor(b)-skor(a));
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
@@ -407,7 +447,7 @@ function render(){
   const kanan=el("div","kanan"),batasBaru=Date.parse(x.transactionTime)+36e5;
   if(Date.now()<batasBaru){const b=el("div","baru","TRX BARU");b.dataset.exp=batasBaru;kanan.append(b)}
   kanan.append(el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
-  if(berhasil&&x.grossAmount>=BATAS&&(hariSenin(x.transactionTime)||jamOffline(x.transactionTime)))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin)":" jam offline)")));
+  if(kenaPotong(x))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin)":" jam offline)")));
   const body=el("div","body");body.append(info,kanan);
   item.append(ico,body);
   kartu.append(item);
@@ -489,4 +529,6 @@ if(anim)document.querySelector(".container").style.animation=anim+" .25s ease-ou
 addEventListener("chartsiap",()=>{if(!$("dash").hidden)render()});
 tabs();init();
 setInterval(()=>{for(const b of document.querySelectorAll(".baru"))if(Date.now()>=+b.dataset.exp)b.remove()},15000);
+setInterval(cek,JEDA_CEK);
+document.addEventListener("visibilitychange",cek);
 </script></body></html>
