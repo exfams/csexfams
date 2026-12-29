@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FamsssPay">
-<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" onload="dispatchEvent(new Event('chartsiap'))"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -52,9 +52,16 @@ button,.item{user-select:none;-webkit-user-select:none;touch-action:manipulation
 .tabs{margin-bottom:12px}.tabs button{flex:1;padding:10px}
 @keyframes kiri{from{transform:translateX(-40px);opacity:0}}@keyframes kanan{from{transform:translateX(40px);opacity:0}}
 body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animation:none!important}}
+#ringkas summary{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:13px;font-weight:700;cursor:pointer;list-style:none;user-select:none;-webkit-user-select:none}
+#ringkas summary::-webkit-details-marker{display:none}
+#ringkas summary span{color:#2196f3;transition:transform .2s}
+#ringkas[open] summary span{transform:rotate(180deg)}
+.list,.list button{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.list .name{font-weight:600;letter-spacing:-.01em}
+.list .amt{font-weight:600}
 </style></head><body><div class="container">
 <div class="row header"><div><div class="title"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png" alt="Logo">Mutasi QRIS</div>
-<div class="sub" id="who"></div></div></div>
+<br><div class="sub" id="who"></div></div></div>
 <div class="row tabs"><button data-a="2">Akun 2</button><button data-a="1">Akun 1</button></div>
 <p class="sub" id="msg" role="status"></p>
 <section id="connect" class="card row" hidden><input id="url" placeholder="https://nama.akun.workers.dev" size="36"><input id="pw" type="password" placeholder="ADMIN_PASSWORD"><button class="main" id="bConnect">Hubungkan</button></section>
@@ -65,13 +72,16 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
 </section>
 <section id="pick" class="card row" hidden><select id="choice"></select><button class="main" id="bPick">Pilih</button></section>
 <section id="dash" hidden>
- <div class="row" style="margin-bottom:12px"><button data-d="1">Hari Ini</button><button data-d="7">7 Hari</button><button data-d="30">30 Hari</button>
+ <div class="row" style="margin-bottom:12px"><button data-d="1">Hari Ini</button><button data-d="0">Kemarin</button><button data-d="7">7 Hari</button><button data-d="30">30 Hari</button>
  <input type="date" id="date" aria-label="Lihat tanggal lain"><button id="bLoad">Muat ulang</button><button id="bCsv">Unduh CSV</button><button id="bOut">Keluar akun ini</button><button id="bLock">Kunci dashboard</button></div>
+ <details id="ringkas">
+ <summary class="card">Ringkasan & Grafik<span>▼</span></summary>
  <div class="metrics"><div class="card">Total nominal<b id="mTotal"></b></div><div class="card">Transaksi berhasil<b id="mCount"></b></div>
  <div class="card">Dikonfirmasi<b id="mOk"></b></div><div class="card">Rata-rata<b id="mAvg"></b></div></div>
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
+ </details>
  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari transaksi bulan ini" size="28"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option><option value="konfirmasi">Nominal dikonfirmasi</option></select></div>
- <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
+ <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button><b id="jml" style="margin-left:auto;font-size:13px;color:#2196f3"></b></div>
  <div class="list" id="rows"></div>
  <div class="pager" id="pager"><button type="button" id="bPrev" aria-label="Sebelumnya">‹</button><span class="sub" id="hal"></span><button type="button" id="bNext" aria-label="Berikutnya">›</button></div>
 </section></div>
@@ -148,7 +158,7 @@ async function init(){
  if(from===to&&from===day(Date.now()))range(1);
 }
 function range(n){
- to=day(Date.now());from=day(Date.now()-(n-1)*864e5);$("date").value="";
+ to=day(Date.now()-(n?0:864e5));from=n?day(Date.now()-(n-1)*864e5):to;$("date").value="";
  for(const b of document.querySelectorAll("[data-d]"))b.className=b.dataset.d==n?"active":"";
  load();
 }
@@ -316,6 +326,8 @@ function render(){
  if(q)shown.sort((a,b)=>skor(b)-skor(a));
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
+ const aktif=document.querySelector("[data-d].active");
+ $("jml").textContent=(aktif?aktif.textContent+": ":"")+ok.length+" TRX";
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
  $("mAvg").textContent=rp(ok.length?total/ok.length:0);
  const kunciBaru=[from,to,q,t,$("nom").value,$("jamA").value,$("jamB").value,on("bJam"),on("bSenin")].join("|");
