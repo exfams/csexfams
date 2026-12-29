@@ -116,7 +116,7 @@ async function api(name,body={}){
  const saved=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(store(k))||""]));
  let r;
  try{r=await fetch(localStorage.getItem("apiUrl")+"/api/"+name,{method:"POST",headers:{"content-type":"application/json",authorization:"Basic "+btoa("admin:"+localStorage.getItem("pw"))},body:JSON.stringify({...saved,...body})})}
- catch(e){view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek URL dan ALLOWED_ORIGIN.";throw e}
+ catch(e){if($("dash").hidden)view("connect");$("msg").textContent="Worker tidak bisa dihubungi. Cek koneksi, URL, dan ALLOWED_ORIGIN.";throw e}
  if(r.status===401){localStorage.removeItem("pw");view("connect");$("msg").textContent="Password admin salah.";throw new Error("401")}
  const d=await r.json();$("msg").textContent=d.error||"";
  if(d.error)throw new Error(d.error);
@@ -387,9 +387,13 @@ $("bConnect").onclick=()=>{
  if(!u.startsWith("https://"))return void($("msg").textContent="URL harus diawali https://");
  localStorage.setItem("apiUrl",u);localStorage.setItem("pw",$("pw").value);init();
 };
-$("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
+const ISIAN=["phone","password","report"];
+const simpanIsian=()=>localStorage.setItem(store("akun"),JSON.stringify(Object.fromEntries(ISIAN.map(id=>[id,$(id).value]))));
+const akun=(()=>{try{return JSON.parse(localStorage.getItem(store("akun")))||{}}catch{return {}}})();
+for(const id of ISIAN){$(id).value=akun[id]||"";$(id).oninput=simpanIsian}
+$("bOtp").onclick=async()=>{simpanIsian();await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
 $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
-$("bPick").onclick=async()=>{await api(step,{id:$("choice").value});localStorage.removeItem(store("trx"));init()};
+$("bPick").onclick=async()=>{await api(step,{id:$("choice").value});if(step==="merchant")localStorage.removeItem("loginSejak");localStorage.removeItem(store("trx"));init()};
 $("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));localStorage.removeItem(store("trx"));localStorage.removeItem("loginSejak");location.reload()};
 $("bCsv").onclick=()=>{
  const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
