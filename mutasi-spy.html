@@ -32,7 +32,8 @@ button,.item{user-select:none;-webkit-user-select:none;touch-action:manipulation
 .item{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer}
 .ico{flex:none;width:36px;height:36px;border-radius:50%;background:#ee4d2d;display:grid;place-items:center;box-shadow:0 0 0 2px #e8f1fd}
 .ico svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
-.ico.logo{background:#fff;border:1px solid #e5e7eb}.ico img{width:22px;height:22px;object-fit:contain;border-radius:4px}
+.ico{width:48px;border-radius:8px}
+.ico.logo{background:#fff;border:1px solid #e5e7eb}.ico img{width:40px;height:30px;object-fit:contain}
 .ico.teks{background:#2196f3;color:#fff;font-size:11px;font-weight:700}
 .body{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .body>div:first-child{min-width:0}
@@ -276,18 +277,55 @@ function cocokWaktu(t){
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;return e};
 const LOGO=[
- [/\bblu\b/i,"blubybcadigital.id"],[/shopee/i,"shopee.co.id"],[/go-?pay|gojek/i,"gopay.co.id"],[/\bdana\b/i,"dana.id"],[/\bovo\b/i,"ovo.id"],[/link ?aja/i,"linkaja.id"],
- [/\bbca\b|central asia|sakuku/i,"bca.co.id"],[/syariah indonesia|\bbsi\b/i,"bankbsi.co.id"],[/mandiri|livin/i,"bankmandiri.co.id"],[/\bbri\b|brimo|rakyat indonesia/i,"bri.co.id"],
- [/\bbni\b|negara indonesia/i,"bni.co.id"],[/\bbtn\b|tabungan negara/i,"btn.co.id"],
- [/sea ?bank/i,"seabank.co.id"],[/jago/i,"jago.com"],[/cimb|octo/i,"cimbniaga.co.id"],[/danamon/i,"danamon.co.id"],
- [/permata/i,"permatabank.com"],[/jenius|btpn|smbc/i,"jenius.com"],[/neo ?bank|neo commerce/i,"bankneocommerce.co.id"],[/astra ?pay/i,"astrapay.com"],[/flip/i,"flip.id"],
- [/maybank/i,"maybank.co.id"],[/ocbc/i,"ocbc.id"],[/\buob\b|tmrw/i,"uob.co.id"],[/panin/i,"panin.co.id"],[/allo/i,"allobank.com"],[/\bmega\b/i,"bankmega.com"],
- [/muamalat/i,"bankmuamalat.co.id"],[/sinarmas/i,"banksinarmas.com"],[/superbank/i,"superbank.id"],[/krom/i,"krom.id"],
- [/jatim/i,"bankjatim.co.id"],[/\bbjb\b|jabar/i,"bankbjb.co.id"],[/jateng/i,"bankjateng.co.id"],[/\bdki\b|bank jakarta/i,"bankdki.co.id"],[/bpd bali/i,"bpdbali.co.id"],
- [/doku/i,"doku.com"],[/i\.?saku/i,"isaku.id"],[/motion ?pay/i,"motionpay.id"]
+ [/\bblu\b|bca digital/i,"blu-bca"],[/shopee ?pay|spay/i,"shopee-pay"],[/shopee/i,"shopee"],[/go-?pay ?later/i,"gopaylater"],[/go-?pay|gojek/i,"gopay"],[/\bdana\b/i,"dana"],[/\bovo\b/i,"ovo"],[/link ?aja/i,"linkaja"],
+ [/bca syariah/i,"bca-syariah"],[/\bbca\b|central asia|sakuku/i,"bca"],[/syariah indonesia|\bbsi\b|byond/i,"bsi"],[/mandiri taspen/i,"mandiri-taspen"],[/mandiri|livin/i,"mandiri"],[/\bbri\b|brimo|rakyat indonesia/i,"bri"],
+ [/\bbni\b|wondr|negara indonesia/i,"bni"],[/btn syariah|syariah nasional|\bbsn\b/i,"bsn"],[/\bbtn\b|tabungan negara/i,"btn"],
+ [/sea ?bank/i,"seabank"],[/jago/i,"jago"],[/(cimb|octo).*syariah/i,"cimb-niaga-syariah"],[/cimb|octo/i,"cimb-niaga"],[/danamon syariah/i,"danamon-syariah"],[/danamon/i,"danamon"],
+ [/permata/i,"permata"],[/btpn syariah/i,"btpn-syariah"],[/jenius/i,"jenius"],[/smbc/i,"bank-smbc-indonesia"],[/btpn/i,"btpn"],[/neo ?bank|neo commerce|\bbnc\b/i,"neobank"],[/astra ?pay/i,"astra-pay"],[/flip/i,"flip"],
+ [/maybank/i,"maybank"],[/ocbc/i,"ocbc-nisp"],[/\buob\b|tmrw/i,"uob"],[/panin.*syariah/i,"panin-dubai-syariah"],[/panin/i,"paninbank"],[/\ballo\b/i,"allo"],[/mega syariah/i,"mega-syariah"],[/\bmega\b/i,"mega"],
+ [/muamalat/i,"muamalat"],[/sinarmas syariah/i,"sinarmas-syariah"],[/sinarmas/i,"sinarmas"],[/superbank/i,"superbank"],[/krom/i,"krom"],[/(bukopin|\bkb ?bank\b).*syariah/i,"kb-bukopin-syariah"],[/bukopin|\bkb ?bank\b/i,"kb-bukopin"],
+ [/victoria syariah/i,"bank-victoria-syariah"],[/victoria/i,"bank-victoria"],[/saqu/i,"bank-saqu"],[/jasa jakarta/i,"bank-jasa-jakarta"],
+ [/hibank/i,"hibank"],[/\bnobu\b/i,"nobu"],[/bank raya|raya indonesia/i,"bank-raya"],[/motion ?bank/i,"motion-banking"],[/\bmnc\b/i,"mnc-bank"],[/mayapada/i,"bank-mayapada"],[/mayora/i,"bank-mayora"],
+ [/amar bank|bank amar/i,"amar-bank"],[/bank ina\b|ina perdana/i,"bank-ina"],[/sampoerna/i,"bank-sahabat-sampoerna"],[/\bok ?bank\b|oke indonesia/i,"ok-bank"],[/line ?bank/i,"line-bank"],[/\bhana\b/i,"keb-hana-bank"],
+ [/shinhan/i,"shinhan-bank"],[/woori|saudara/i,"bank-woori-saudara"],[/bank capital/i,"bank-capital"],[/mestika/i,"bank-mestika-dharma"],[/bank mas\b|multiarta/i,"bank-mas"],[/maspion/i,"bank-maspion"],
+ [/index selindo/i,"bank-index-selindo"],[/artha graha/i,"bank-artha-graha-internasional"],[/bumi artha/i,"bank-bumi-artha"],[/ganesha/i,"bank-ganesha"],[/resona/i,"bank-resona-perdania"],[/aladin/i,"aladin"],
+ [/\bdbs\b|digibank/i,"dbs"],[/hsbc/i,"hsbc"],[/standard chartered/i,"standard-chartered"],[/citi ?bank/i,"citibank"],[/commonwealth/i,"commonwealth"],[/ctbc|chinatrust/i,"ctbc-bank"],
+ [/\bccb\b|construction bank/i,"ccb-indonesia"],[/\bicbc\b/i,"icbc"],[/bank of china/i,"bank-of-china"],[/j ?trust/i,"j-trust-bank"],[/mizuho/i,"mizuho-bank"],[/\bbnp\b/i,"bnp-paribas"],[/\bqnb\b/i,"qnb"],
+ [/jatim|jawa timur/i,"bank-bpd-jatim"],[/bjb syariah|jabar.*syariah/i,"bank-bjb-syariah"],[/\bbjb\b|jabar|jawa barat/i,"bank-bjb"],[/jateng|jawa tengah/i,"bank-bpd-jateng"],[/jak ?one/i,"jakone-pay"],[/\bdki\b|bank jakarta/i,"bank-jakarta"],[/bpd bali/i,"bank-bpd-bali"],
+ [/\bdiy\b|yogyakarta/i,"bank-bpd-diy"],[/banten/i,"bank-bpd-banten"],[/aceh/i,"bank-bpd-aceh"],[/sumut|sumatera utara/i,"bank-bpd-sumut"],[/sumsel|sumatera selatan/i,"bank-bpd-sumsel-babel"],[/nagari|sumbar|sumatera barat/i,"bank-nagari"],
+ [/riau/i,"bank-bpd-riau-kepri-syariah"],[/jambi/i,"bank-bpd-jambi"],[/bengkulu/i,"bank-bengkulu"],[/lampung/i,"bank-bpd-lampung"],
+ [/kalbar|kalimantan barat/i,"bank-bpd-kalbar"],[/kalsel|kalimantan selatan/i,"bank-bpd-kalsel"],[/kalteng|kalimantan tengah/i,"bank-bpd-kalteng"],[/kaltim|kalimantan timur/i,"bank-bpd-kalimantan-timur"],
+ [/sulselbar|sulawesi selatan/i,"bank-bpd-sulselbar"],[/sulteng|sulawesi tengah/i,"bank-bpd-sulteng"],[/sultra|sulawesi tenggara/i,"bank-bpd-sultra"],[/sulut|sulawesi utara|gorontalo/i,"bank-bpd-sulutgo"],
+ [/\bntb\b|nusa tenggara barat/i,"bank-bpd-ntb-syariah"],[/\bntt\b|nusa tenggara timur/i,"bank-bpd-ntt"],[/maluku/i,"bank-bpd-maluku-malut"],[/papua/i,"bank-bpd-papua"],
+ [/doku/i,"doku"],[/i[.-]?saku/i,"i-saku"],[/motion ?pay/i,"motion-pay"],[/netzme/i,"netzme"],[/dipay/i,"dipay"],[/yukk/i,"yukk"],[/speed ?cash/i,"speedcash"],[/true ?money/i,"truemoney"],
+ [/paytren/i,"paytren"],[/pospay|pos indonesia/i,"pospay"],[/otto ?(pay|cash)/i,"otto-pay"],[/uangku/i,"uangku"],[/duta ?money/i,"dutamoney"],[/paydia/i,"paydia"],[/kaspro/i,"kaspro"],
+ [/finpay/i,"finpay"],[/espay/i,"espay"],[/midtrans/i,"midtrans"],[/xendit/i,"xendit"],[/kredivo/i,"kredivo"],[/akulaku/i,"akulaku"],[/indodana/i,"indodana"]
 ];
-// Logo sendiri, contoh: {"dana.id":"https://link-gambar-logo.png"}
-const LOGO_SENDIRI={};
+const LOGO_URL="https://raw.githubusercontent.com/hafidznoor/idn-finlogos/main/icons/";
+// Logo sendiri, contoh: {"dana":"https://link-gambar-logo.png"}
+const INTL_URL="https://raw.githubusercontent.com/richiehug/payment-icons/main/icons/";
+const LOGO_SENDIRI={
+ "ovo":"https://raw.githubusercontent.com/hafidznoor/idn-finlogos/main/icons/ovo-alt.svg",
+ "intl-duitnow":INTL_URL+"other/duitnow-light.svg",
+ "intl-alipay":INTL_URL+"other/alipay-plus-light.svg",
+ "intl-wechat":INTL_URL+"other/wechat-pay-light.svg",
+ "intl-paypal":INTL_URL+"other/paypal-light.svg",
+ "intl-apple":INTL_URL+"wallets/apple-pay-light.svg",
+ "intl-google":INTL_URL+"wallets/google-pay-light.svg",
+ "intl-samsung":INTL_URL+"wallets/samsung-pay-light.svg",
+ "intl-visa":INTL_URL+"cards/visa-light.svg",
+ "intl-mastercard":INTL_URL+"cards/mastercard-light.svg",
+ "intl-unionpay":INTL_URL+"cards/unionpay-light.svg",
+ "intl-jcb":INTL_URL+"cards/jcb-light.svg",
+ "intl-amex":INTL_URL+"cards/american-express-light.svg"
+};
+LOGO.unshift(
+ [/duit ?now/i,"intl-duitnow"],[/alipay/i,"intl-alipay"],[/we ?chat|weixin/i,"intl-wechat"],[/pay ?pal/i,"intl-paypal"],
+ [/apple ?pay/i,"intl-apple"],[/google ?pay/i,"intl-google"],[/samsung ?(pay|wallet)/i,"intl-samsung"],
+ [/\bvisa\b/i,"intl-visa"],[/master ?card/i,"intl-mastercard"],[/union ?pay/i,"intl-unionpay"],[/\bjcb\b/i,"intl-jcb"],[/american express|\bamex\b/i,"intl-amex"],
+ [/pay ?lah/i,"dbs-paylah"],[/grab/i,"grab-pay"],[/\bnets\b/i,"nets"],[/\bsgqr\b/i,"sgqr"],
+ [/prompt ?pay|thai ?qr/i,"thai-qr-payment"],[/viet ?qr/i,"vietqr"],[/khqr|bakong/i,"khqr"]
+);
 const DOMPET='<svg viewBox="0 0 24 24"><path d="M5 7V5.5L16 3v4M4 7h16v13H4z"/><path d="M14.5 11.5c-1-1-4-1-4 .5s4 1.2 4 3-3 1.8-4.3.7"/></svg>';
 function ikon(nama){
  const box=el("div","ico"),cocok=LOGO.find(([pola])=>pola.test(nama||""));
@@ -296,13 +334,12 @@ function ikon(nama){
   box.className="ico teks";box.textContent=nama.replace(/^bank\s+/i,"").slice(0,3).toUpperCase();
  };
  if(!cocok){inisial();return box}
- const domain=cocok[1];
- const sumber=[LOGO_SENDIRI[domain],"https://www.google.com/s2/favicons?sz=128&domain="+domain,"https://icons.duckduckgo.com/ip3/"+domain+".ico"].filter(Boolean);
- const img=new Image();let i=0;img.alt=nama;
- const lanjut=()=>{i<sumber.length?img.src=sumber[i++]:inisial()};
- img.onerror=lanjut;
- img.onload=()=>{if(img.naturalWidth<32&&img.src.includes("google.com"))lanjut()};
- box.className="ico logo";box.append(img);lanjut();return box;
+ const slug=cocok[1];
+ const img=new Image();img.alt=nama;
+ img.onerror=inisial;
+ box.className="ico logo";box.append(img);
+ img.src=LOGO_SENDIRI[slug]||LOGO_URL+slug+".svg";
+ return box;
 }
 const tanggal=t=>{const [y,m,d]=day(t).split("-");return new Date(t).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"})+" "+d+", "+m+", "+y+" "+new Date(t).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}).replace(":",".")+" WIB"};
 const PER_HAL=10;
@@ -362,7 +399,7 @@ function render(){
   const item=el("div","item");item.tabIndex=0;item.setAttribute("role","button");
   const ico=ikon(k[x.id]?.issuer);
   const info=el("div","");
-  const via=el("div","via","Bayar via "+(k[x.id]?.issuer||"…"));
+  const via=el("div","via","Pay "+(k[x.id]?.issuer||"…"));
   if(c.has(x.id))via.append(el("span","lunas","\u2611\uFE0E DI KONFIRMASI"));
   info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),el("div","time",tanggal(x.transactionTime)),via);
   const kanan=el("div","kanan"),batasBaru=Date.parse(x.transactionTime)+36e5;
