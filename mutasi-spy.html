@@ -306,6 +306,7 @@ const LOGO_URL="https://raw.githubusercontent.com/hafidznoor/idn-finlogos/main/i
 const INTL_URL="https://raw.githubusercontent.com/richiehug/payment-icons/main/icons/";
 const LOGO_SENDIRI={
  "ovo":"https://raw.githubusercontent.com/hafidznoor/idn-finlogos/main/icons/ovo-alt.svg",
+ "intl-tng":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Touch_%27n_Go_logo.svg/3840px-Touch_%27n_Go_logo.svg.png?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
  "intl-duitnow":INTL_URL+"other/duitnow-light.svg",
  "intl-alipay":INTL_URL+"other/alipay-plus-light.svg",
  "intl-wechat":INTL_URL+"other/wechat-pay-light.svg",
@@ -320,6 +321,7 @@ const LOGO_SENDIRI={
  "intl-amex":INTL_URL+"cards/american-express-light.svg"
 };
 LOGO.unshift(
+ [/touch\W*n\W*go|\btng\b/i,"intl-tng"],
  [/duit ?now/i,"intl-duitnow"],[/alipay/i,"intl-alipay"],[/we ?chat|weixin/i,"intl-wechat"],[/pay ?pal/i,"intl-paypal"],
  [/apple ?pay/i,"intl-apple"],[/google ?pay/i,"intl-google"],[/samsung ?(pay|wallet)/i,"intl-samsung"],
  [/\bvisa\b/i,"intl-visa"],[/master ?card/i,"intl-mastercard"],[/union ?pay/i,"intl-unionpay"],[/\bjcb\b/i,"intl-jcb"],[/american express|\bamex\b/i,"intl-amex"],
