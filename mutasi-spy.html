@@ -98,6 +98,7 @@ function masaHabis(){
  if(!sejak||Date.now()-sejak<LAMA_LOGIN)return false;
  for(const k of KEYS){localStorage.removeItem(k);localStorage.removeItem(k+"2")}
  localStorage.removeItem("pw");localStorage.removeItem("loginSejak");
+ localStorage.removeItem("trx");localStorage.removeItem("trx2");
  view("connect");$("msg").textContent="Login sudah 30 hari. Silakan login lagi.";
  return true;
 }
@@ -133,20 +134,50 @@ function range(n){
  for(const b of document.querySelectorAll("[data-d]"))b.className=b.dataset.d==n?"active":"";
  load();
 }
-async function load(){
+const tambahHari=(d,n)=>day(Date.parse(d+"T12:00:00+07:00")+n*864e5);
+const bacaTrx=()=>{try{return JSON.parse(localStorage.getItem(store("trx")))}catch{return null}};
+async function load(paksa){
  if(DEMO){all=DEMO_DATA.filter(x=>day(x.transactionTime)>=from&&day(x.transactionTime)<=to);options();return render()}
- const me=++muat;++run;all=[];render();
- const found=new Map();let windows,cut=false;
- for(let i=0;i<200;i++){
-  const d=await api("history",{from,to,windows});
-  if(me!==muat)return;
-  for(const x of d.rows)found.set(x.id,x);
-  all=[...found.values()].sort((a,b)=>Date.parse(b.transactionTime)-Date.parse(a.transactionTime));
-  cut=cut||d.truncated;windows=d.pending;options();render();
-  if(!windows||!windows.length)break;
-  $("msg").textContent="Memuat... "+all.length+" transaksi";
+ const me=++muat;++run;
+ const dari=from,ke=to,hariIni=day(Date.now());
+ const awalBulan=hariIni.slice(0,8)+"01",lalu=tambahHari(hariIni,-29),batas=awalBulan<lalu?awalBulan:lalu;
+ let simpan=bacaTrx();
+ if(simpan&&simpan.sampai<batas)simpan=null;
+ const found=new Map((simpan?simpan.rows:[]).map(x=>[x.id,x]));
+ const tampil=()=>{
+  all=[...found.values()].filter(x=>{const d=day(x.transactionTime);return d>=dari&&d<=ke}).sort((a,b)=>Date.parse(b.transactionTime)-Date.parse(a.transactionTime));
+  options();render();
+ };
+ tampil();
+ const adaCache=!paksa&&simpan&&dari>=simpan.awal;
+ let note="";
+ if(!(adaCache&&ke<simpan.sampai)){
+  const mulai=adaCache?simpan.sampai:dari;
+  let windows,cut=false;
+  for(let i=0;i<200;i++){
+   const d=await api("history",{from:mulai,to:ke,windows});
+   if(me!==muat)return;
+   for(const x of d.rows)found.set(x.id,x);
+   cut=cut||d.truncated;windows=d.pending;tampil();
+   if(!windows||!windows.length)break;
+   $("msg").textContent="Memuat... "+all.length+" transaksi";
+  }
+  note=cut||windows&&windows.length?"Data belum lengkap, total bisa kurang. Persempit rentang. ":"";
+  if(!note){
+   let awal=mulai,sampai=ke;
+   if(simpan){
+    const nyambung=mulai<=tambahHari(simpan.sampai,1)&&ke>=tambahHari(simpan.awal,-1);
+    awal=nyambung&&mulai<simpan.awal?mulai:simpan.awal;
+    sampai=nyambung&&ke>simpan.sampai?ke:simpan.sampai;
+   }
+   if(awal<batas)awal=batas;
+   if(sampai>=awal){
+    const rows=[...found.values()].filter(x=>{const d=day(x.transactionTime);return d>=awal&&d<=sampai});
+    try{localStorage.setItem(store("trx"),JSON.stringify({awal,sampai,rows}))}
+    catch{localStorage.removeItem(store("trx"))}
+   }
+  }
  }
- const note=cut||windows&&windows.length?"Data belum lengkap, total bisa kurang. Persempit rentang. ":"";
  $("msg").textContent=note;
  await details(note);
 }
@@ -167,7 +198,8 @@ async function details(note){
   const d=await api("detail",{items});
   if(me!==run)return;
   const c=cache();for(const y of d.details)if(y.detail)c[y.id]=y.detail;
-  localStorage.setItem("details",JSON.stringify(c));options();render();
+  try{localStorage.setItem("details",JSON.stringify(c))}catch{localStorage.removeItem(store("trx"))}
+  options();render();
   const bad=d.details.find(y=>!y.detail);
   if(bad){$("msg").textContent=note+"Detail gagal diambil. "+bad.error;return}
   $("msg").textContent=note+"Mengambil detail "+Math.min(i+5,todo.length)+"/"+todo.length;
@@ -233,11 +265,24 @@ function openDetail(x){
  if(!$("detail").open)$("detail").showModal();
 }
 function render(){
- const t=$("type").value,q=$("q").value.toLowerCase(),c=confirmed(),k=cache();
- shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
+ const t=$("type").value,q=$("q").value.trim().toLowerCase(),c=confirmed(),k=cache();
+ const angka=q.replace(/^rp\s*/,"").replace(/\./g,"").replace(/\s*(ribu|rb|k)$/,"000"),isAngka=/^\d+$/.test(angka);
+ const skor=x=>{
+  if(!q)return 1;
+  const teks=(x.orderId+" "+x.id+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase();
+  if(!isAngka)return (teks+" "+x.grossAmount).includes(q)?1:0;
+  const n=+angka,nom=x.grossAmount;
+  if(n<1000&&nom===n*1000)return 5;
+  if(nom===n)return 4;
+  if(n<1000&&Math.floor(nom/1000)===n)return 3;
+  if(angka.length>=3&&String(nom).startsWith(angka))return 2;
+  return angka.length>=4&&teks.includes(angka)?1:0;
+ };
+ shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&skor(x)>0);
  if($("nom").value==="kembar"){const jml={};for(const x of shown)jml[x.grossAmount]=(jml[x.grossAmount]||0)+1;
   shown=shown.filter(x=>jml[x.grossAmount]>1).sort((a,b)=>b.grossAmount-a.grossAmount)}
  else if(on("bJam")||on("bSenin")){const besar=x=>x.grossAmount>=BATAS?x.grossAmount:0;shown.sort((a,b)=>besar(b)-besar(a))}
+ if(q)shown.sort((a,b)=>skor(b)-skor(a));
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
@@ -276,12 +321,16 @@ for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>range(+b.data
 $("date").max=to;
 $("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(const b of document.querySelectorAll("[data-d]"))b.className="";load()};
 $("type").onchange=$("nom").onchange=$("jamA").onchange=$("jamB").onchange=render;
-$("q").oninput=cari;
+$("q").oninput=()=>{
+ const v=$("q").value.replace(/\./g,"");
+ if(/^\d+$/.test(v))$("q").value=/^\d{4,7}$/.test(v)?v.replace(/\B(?=(\d{3})+$)/g,"."):v;
+ cari();
+};
 const toggle=id=>{$(id).setAttribute("aria-pressed",$(id).classList.toggle("active"));render()};
 $("bJam").onclick=()=>toggle("bJam");
 $("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&(seninTerbaru()<from||seninTerbaru()>to))range(7)};
 $("bLock").onclick=()=>{localStorage.removeItem("pw");location.reload()};
-$("bLoad").onclick=load;
+$("bLoad").onclick=()=>load(true);
 $("bConnect").onclick=()=>{
  const u=$("url").value.trim().replace(new RegExp("/+$"),"");
  if(!u.startsWith("https://"))return void($("msg").textContent="URL harus diawali https://");
@@ -289,8 +338,8 @@ $("bConnect").onclick=()=>{
 };
 $("bOtp").onclick=async()=>{await api("otp",{phone:$("phone").value.trim(),password:$("password").value,deviceReport:$("report").value.trim()});$("msg").textContent="OTP diminta. Cek WhatsApp/SMS."};
 $("bVerify").onclick=async()=>choose((await api("verify",{otp:$("otp").value})).merchants,"merchant");
-$("bPick").onclick=async()=>{await api(step,{id:$("choice").value});init()};
-$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));localStorage.removeItem("loginSejak");location.reload()};
+$("bPick").onclick=async()=>{await api(step,{id:$("choice").value});localStorage.removeItem(store("trx"));init()};
+$("bOut").onclick=()=>{for(const k of KEYS)localStorage.removeItem(store(k));localStorage.removeItem(store("name"));localStorage.removeItem(store("trx"));localStorage.removeItem("loginSejak");location.reload()};
 $("bCsv").onclick=()=>{
  const esc=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',c=confirmed(),k=cache();
  const csv=[["waktu","rrn_qris","nominal","bayar_dari","metode","no_transaksi","status","dikonfirmasi"],...shown.map(x=>[wib(x.transactionTime),x.orderId,x.grossAmount,k[x.id]?.issuer||"",k[x.id]?.method||"",k[x.id]?.sn?String.fromCharCode(9)+k[x.id].sn:"",x.status,c.has(x.id)?"ya":""])].map(r=>r.map(esc).join(",")).join(String.fromCharCode(10));
