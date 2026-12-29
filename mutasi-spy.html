@@ -164,9 +164,11 @@ function options(){
 }
 const on=id=>$(id).classList.contains("active");
 const menit=v=>{let d=v.replace(/\D/g,"");if(d.length<3)d+="00";d=d.padStart(4,"0");return +d.slice(0,2)*60+ +d.slice(2,4)};
+const hariSenin=t=>new Date(Date.parse(t)+7*36e5).getUTCDay()===1;
+const seninTerbaru=()=>{const w=new Date(Date.now()+7*36e5);return day(Date.now()-((w.getUTCDay()+6)%7)*864e5)};
 function cocokWaktu(t){
  const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
- if(on("bSenin")&&w.getUTCDay()!==1)return false;
+ if(on("bSenin")&&day(t)!==seninTerbaru())return false;
  if(!on("bJam")||!$("jamA").value||!$("jamB").value)return true;
  const a=menit($("jamA").value),b=menit($("jamB").value);
  return a<=b?m>=a&&m<=b:m>=a||m<=b;
@@ -216,7 +218,7 @@ function render(){
  shown=all.filter(x=>cocokWaktu(x.transactionTime)&&(!t||k[x.id]?.issuer===t)&&(x.orderId+" "+x.id+" "+x.grossAmount+" "+(k[x.id]?.sn||"")+" "+(k[x.id]?.issuer||"")).toLowerCase().includes(q));
  if($("nom").value==="kembar"){const jml={};for(const x of shown)jml[x.grossAmount]=(jml[x.grossAmount]||0)+1;
   shown=shown.filter(x=>jml[x.grossAmount]>1).sort((a,b)=>b.grossAmount-a.grossAmount)}
- else if(on("bJam")||on("bSenin")){const besar=x=>x.grossAmount>BATAS?x.grossAmount:0;shown.sort((a,b)=>besar(b)-besar(a))}
+ else if(on("bJam")||on("bSenin")){const besar=x=>x.grossAmount>=BATAS?x.grossAmount:0;shown.sort((a,b)=>besar(b)-besar(a))}
  const ok=shown.filter(x=>x.status==="completed"),total=ok.reduce((a,x)=>a+x.grossAmount,0);
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
@@ -228,7 +230,7 @@ function render(){
   const info=el("div","");
   info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),el("div","time",tanggal(x.transactionTime)),el("div","via","Bayar via "+(k[x.id]?.issuer||"…")+(c.has(x.id)?" ✓ Dikonfirmasi":"")));
   const kanan=el("div","kanan");kanan.append(el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
-  if(berhasil&&x.grossAmount>BATAS&&(on("bSenin")||jamOffline(x.transactionTime)))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(on("bSenin")?" hari Senin)":" jam offline)")));
+  if(berhasil&&x.grossAmount>=BATAS&&(hariSenin(x.transactionTime)||jamOffline(x.transactionTime)))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin)":" jam offline)")));
   const body=el("div","body");body.append(info,kanan);
   item.append(ico,body);
   item.onclick=()=>openDetail(x);
@@ -257,7 +259,7 @@ $("date").onchange=()=>{if(!$("date").value)return;from=to=$("date").value;for(c
 $("q").oninput=$("type").onchange=$("nom").onchange=$("jamA").onchange=$("jamB").onchange=render;
 const toggle=id=>{$(id).setAttribute("aria-pressed",$(id).classList.toggle("active"));render()};
 $("bJam").onclick=()=>toggle("bJam");
-$("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&from===to)range(30)};
+$("bSenin").onclick=()=>{toggle("bSenin");if(on("bSenin")&&(seninTerbaru()<from||seninTerbaru()>to))range(7)};
 $("bLock").onclick=()=>{localStorage.removeItem("pw");location.reload()};
 $("bLoad").onclick=load;
 $("bConnect").onclick=()=>{
