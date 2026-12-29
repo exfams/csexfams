@@ -24,24 +24,30 @@ button.active,button.main{background:#2196f3;color:#fff}button.done{background:#
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:14px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .metrics .card{font-size:11px;color:#6b7280}.metrics b{display:block;font-size:20px;color:#111827;margin-top:4px}
-.list{padding:0;overflow:hidden}
-.item{display:flex;gap:14px;padding:0 16px;cursor:pointer}.item:active{background:#f9fafb}
-.ico{flex:none;width:44px;height:44px;margin-top:16px;border-radius:50%;background:#ee4d2d;display:grid;place-items:center}
+*{-webkit-tap-highlight-color:transparent}:focus:not(:focus-visible){outline:none}
+button,.item{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.list{display:flex;flex-direction:column;gap:14px}
+.trx{background:#fff;border:1.5px solid #e5e7eb;border-radius:18px;box-shadow:0 2px 6px #00000014;overflow:hidden}
+.trx.ok{background:#00fe593a;border-color:#16a34a00}.trx.ok .rinci{border-top-color:#86efac}.trx.ok .amt{background:#fff}
+.item{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer}
+.ico{flex:none;width:52px;height:52px;border-radius:50%;background:#ee4d2d;display:grid;place-items:center;box-shadow:0 0 0 3px #e8f1fd}
 .ico svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
-.ico.logo{background:#fff;border:1px solid #e5e7eb}.ico img{width:30px;height:30px;object-fit:contain;border-radius:6px}
+.ico.logo{background:#fff;border:1px solid #e5e7eb}.ico img{width:32px;height:32px;object-fit:contain;border-radius:6px}
 .ico.teks{background:#2196f3;color:#fff;font-size:14px;font-weight:700}
-.body{flex:1;min-width:0;display:flex;justify-content:space-between;gap:10px;padding:16px 0;border-bottom:1px solid #eee}
-.item:last-child .body{border-bottom:0}
-.name{font-size:16px;color:#222}.time{font-size:13px;color:#777;margin-top:8px}.via{font-size:13px;color:#2196f3;margin-top:4px}
-.amt{font-size:16px;color:#2bb35a;white-space:nowrap}.amt.off{color:#9ca3af}
-.kanan{text-align:right}.note{font-size:12px;color:#d97706;margin-top:8px}
-.baru{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#ef4444;border-radius:6px;padding:2px 6px;margin-bottom:4px}
-.empty{padding:24px;text-align:center;color:#6b7280;font-size:13px}
-#detail{margin:auto;width:420px;max-width:92vw;border:0;border-radius:16px;padding:16px}
-#detail::backdrop{background:#0006}
-.dl{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
-.dl span{color:#6b7280}.dl b{text-align:right;word-break:break-all}
-#detail details{margin:12px 0;font-size:13px}#detailText{white-space:pre-wrap;word-break:break-all;margin-top:8px}
+.body{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.body>div:first-child{min-width:0}
+.name{font-size:16px;font-weight:700;color:#111827}.time{font-size:13px;color:#64748b;margin-top:4px}.via{font-size:13px;color:#2196f3;margin-top:4px}
+.amt{display:inline-block;font-size:16px;font-weight:700;color:#2bb38a;background:#e4fdf0;border-radius:10px;padding:8px 12px;white-space:nowrap}.amt.off{color:#9ca3af;background:#f3f4f6}
+.kanan{text-align:right;flex:none}.note{font-size:12px;color:#d97706;margin-top:8px}
+.baru{display:table;margin:0 0 4px auto;font-size:10px;font-weight:700;color:#fff;background:#ef4444;border-radius:6px;padding:2px 6px}
+.empty{padding:24px;text-align:center;color:#6b7280;font-size:13px;background:#fff;border-radius:18px}
+.rinci{margin:0 16px;padding:14px 0 16px;border-top:1px solid #eee}
+.f{margin-bottom:12px}.f span{display:block;font-size:12px;color:#8a93a3;margin-bottom:3px}.f b{display:block;font-size:14px;font-weight:500;color:#334155;word-break:break-all}
+.dua{display:flex;justify-content:space-between;gap:12px}.dua .f:last-child{text-align:right}
+.aksi{display:block;width:100%;padding:10px}
+.rinci details{margin-top:12px;font-size:13px}.rinci pre{white-space:pre-wrap;word-break:break-all;margin-top:8px}
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0}
+.pager button{width:48px;height:40px;font-size:22px;padding:0}.pager button:disabled{opacity:.4;cursor:default}
 @media(max-width:700px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.title{font-size:19px}}
 .tabs{margin-bottom:12px}.tabs button{flex:1;padding:10px}
 @keyframes kiri{from{transform:translateX(-40px);opacity:0}}@keyframes kanan{from{transform:translateX(40px);opacity:0}}
@@ -66,14 +72,10 @@ body{overflow-x:hidden}@media(prefers-reduced-motion:reduce){.container{animatio
  <div class="card"><div class="sub" id="chartTitle"></div><div style="height:220px;position:relative"><canvas id="chart"></canvas></div></div>
  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari transaksi bulan ini" size="28"><select id="type"></select><select id="nom" aria-label="Filter nominal"><option value="">Semua nominal</option><option value="kembar">Nominal sama 2x atau lebih</option><option value="konfirmasi">Nominal dikonfirmasi</option></select></div>
  <div class="row" style="margin-bottom:14px"><button id="bJam" aria-pressed="false">Filter jam</button><input type="text" id="jamA" value="16.05" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Dari jam"><span class="sub">WIB s.d.</span><input type="text" id="jamB" value="08.30" inputmode="decimal" maxlength="5" style="width:64px;text-align:center" aria-label="Sampai jam"><span class="sub">WIB</span><button id="bSenin" aria-pressed="false">Hari Senin saja</button></div>
- <div class="card list" id="rows"></div>
+ <div class="list" id="rows"></div>
+ <div class="pager" id="pager"><button type="button" id="bPrev" aria-label="Sebelumnya">‹</button><span class="sub" id="hal"></span><button type="button" id="bNext" aria-label="Berikutnya">›</button></div>
 </section></div>
-<dialog id="detail">
- <h3>Detail Transaksi</h3>
- <div id="detailInfo"></div>
- <details><summary>Data asli</summary><pre id="detailText"></pre></details>
- <div class="row"><button type="button" id="bOk"></button><form method="dialog"><button>Tutup</button></form></div>
-</dialog>
+
 <script>
 const $=id=>document.getElementById(id),KEYS=["session","challenge","verification"];
 const SLOT=sessionStorage.getItem("slot")==="1"?"1":"2",store=k=>SLOT==="2"?k+"2":k;
@@ -271,14 +273,27 @@ function ikon(nama){
  box.className="ico logo";box.append(img);lanjut();return box;
 }
 const tanggal=t=>{const [y,m,d]=day(t).split("-");return new Date(t).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"})+" "+d+", "+m+", "+y+" "+new Date(t).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}).replace(":",".")+" WIB"};
-function openDetail(x){
+const PER_HAL=10;
+let buka=null,hal=1,kunci="";
+function rincian(x){
  const k=cache()[x.id]||{},done=confirmed().has(x.id);
- const data=[["Nominal",rp(x.grossAmount)],["Waktu",tanggal(x.transactionTime)],["Bayar dari",k.issuer||"…"],["Metode",k.method||"…"],["No. Transaksi",k.sn||"…"],["TRX ID",x.orderId],["Status",x.status==="completed"?"Berhasil":x.status]];
- $("detailInfo").replaceChildren(...data.map(([l,v])=>{const d=el("div","dl");d.append(el("span","",l),el("b","",v));return d}));
- $("bOk").textContent=done?"✓ Dikonfirmasi":"Konfirmasi";$("bOk").className=done?"done":"";
- $("bOk").onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render();openDetail(x)};
- $("detailText").textContent=Object.entries(x.raw||{}).map(([a,v])=>a+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data.";
- if(!$("detail").open)$("detail").showModal();
+ const f=(l,v)=>{const d=el("div","f");d.append(el("span","",l),el("b","",v));return d};
+ const dua=(a,b)=>{const d=el("div","dua");d.append(a,b);return d};
+ const box=el("div","rinci");
+ const tombol=el("button","aksi"+(done?" done":""),done?"✓ Dikonfirmasi":"Konfirmasi");
+ tombol.type="button";
+ tombol.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
+ const asli=el("details","");
+ asli.append(el("summary","","Data asli"),el("pre","",Object.entries(x.raw||{}).map(([a,v])=>a+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data."));
+ box.append(
+  dua(f("Bayar dari",k.issuer||"…"),f("Metode",k.method||"…")),
+  dua(f("Status",x.status==="completed"?"Berhasil":x.status),f("Nominal",rp(x.grossAmount))),
+  f("No. Transaksi",k.sn||"…"),
+  f("TRX ID",x.orderId),
+  f("Tanggal dan waktu lengkap",["weekday","day","month","year"].map(p=>new Date(x.transactionTime).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",[p]:p==="weekday"||p==="month"?"long":"numeric"})).join(", ")+", "+new Date(x.transactionTime).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta"})+" WIB"),
+  tombol,asli
+ );
+ return box;
 }
 function render(){
  const t=$("type").value,q=$("q").value.trim().toLowerCase(),c=confirmed(),k=cache();
@@ -303,8 +318,13 @@ function render(){
  $("mTotal").textContent=rp(total);$("mCount").textContent=ok.length;
  $("mOk").textContent=ok.filter(x=>c.has(x.id)).length+" / "+ok.length;
  $("mAvg").textContent=rp(ok.length?total/ok.length:0);
- $("rows").replaceChildren(...shown.map(x=>{
+ const kunciBaru=[from,to,q,t,$("nom").value,$("jamA").value,$("jamB").value,on("bJam"),on("bSenin")].join("|");
+ if(kunciBaru!==kunci){kunci=kunciBaru;hal=1;buka=null}
+ const jumlahHal=Math.max(1,Math.ceil(shown.length/PER_HAL));
+ hal=Math.min(hal,jumlahHal);
+ $("rows").replaceChildren(...shown.slice((hal-1)*PER_HAL,hal*PER_HAL).map(x=>{
   const berhasil=x.status==="completed";
+  const kartu=el("div",c.has(x.id)?"trx ok":"trx");
   const item=el("div","item");item.tabIndex=0;item.setAttribute("role","button");
   const ico=ikon(k[x.id]?.issuer);
   const info=el("div","");
@@ -315,13 +335,26 @@ function render(){
   if(berhasil&&x.grossAmount>=BATAS&&(hariSenin(x.transactionTime)||jamOffline(x.transactionTime)))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin)":" jam offline)")));
   const body=el("div","body");body.append(info,kanan);
   item.append(ico,body);
-  item.onclick=()=>openDetail(x);
-  item.onkeydown=e=>{if(e.key==="Enter")openDetail(x)};
-  return item;
+  kartu.append(item);
+  if(buka===x.id)kartu.append(rincian(x));
+  item.onclick=()=>{
+   const tutup=buka===x.id;
+   for(const d of document.querySelectorAll(".rinci"))d.remove();
+   buka=tutup?null:x.id;
+   if(!tutup)kartu.append(rincian(x));
+  };
+  item.onkeydown=e=>{if(e.key==="Enter")item.click()};
+  return kartu;
  }));
  if(!shown.length)$("rows").append(el("div","empty","Belum ada transaksi."));
+ $("pager").hidden=jumlahHal<2;
+ $("hal").textContent=hal+" / "+jumlahHal;
+ $("bPrev").disabled=hal===1;
+ $("bNext").disabled=hal===jumlahHal;
  draw(ok);
 }
+$("bPrev").onclick=()=>{hal--;buka=null;render()};
+$("bNext").onclick=()=>{hal++;buka=null;render()};
 function draw(ok){
  const single=from===to,sorted=[...ok].sort((a,b)=>Date.parse(a.transactionTime)-Date.parse(b.transactionTime));
  let labels,values;
