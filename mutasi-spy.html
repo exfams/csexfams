@@ -46,7 +46,8 @@ button,.item{user-select:none;-webkit-user-select:none;touch-action:manipulation
 .rinci{margin:0 16px;padding:14px 0 16px;border-top:1px solid #eee}
 .f{margin-bottom:12px}.f span{display:block;font-size:12px;color:#8a93a3;margin-bottom:3px}.f b{display:block;font-size:14px;font-weight:500;color:#334155;word-break:break-all}
 .dua{display:flex;justify-content:space-between;gap:12px}.dua .f:last-child{text-align:right}
-.aksi{display:block;width:100%;padding:10px}
+.bayar div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aksi{padding:4px 10px;font-size:12px}
 .rinci details{margin-top:12px;font-size:13px}.rinci pre{white-space:pre-wrap;word-break:break-all;margin-top:8px}
 .pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0}
 .pager button{width:48px;height:40px;font-size:22px;padding:0}.pager button:disabled{opacity:.4;cursor:default}
@@ -393,15 +394,20 @@ function rincian(x){
  const tombol=el("button","aksi"+(done?" done":""),done?"✓ Dikonfirmasi":"Konfirmasi");
  tombol.type="button";
  tombol.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
+ const bayar=f("Bayar dari",k.issuer||"…");
+ bayar.className="f bayar";
+ const baris=el("div","");
+ baris.append(bayar.lastChild,tombol);
+ bayar.append(baris);
  const asli=el("details","");
  asli.append(el("summary","","Data asli"),el("pre","",Object.entries(x.raw||{}).map(([a,v])=>a+": "+(v&&typeof v==="object"?JSON.stringify(v):v)).join(String.fromCharCode(10))||"Tidak ada data."));
  box.append(
-  dua(f("Bayar dari",k.issuer||"…"),f("Metode",k.method||"…")),
+  dua(bayar,f("Metode",k.method||"…")),
   dua(f("Status",x.status==="completed"?"Berhasil":x.status),f("Nominal",rp(x.grossAmount))),
   f("No. Transaksi",k.sn||"…"),
   f("TRX ID",x.orderId),
   f("Tanggal dan waktu lengkap",["weekday","day","month","year"].map(p=>new Date(x.transactionTime).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",[p]:p==="weekday"||p==="month"?"long":"numeric"})).join(", ")+", "+new Date(x.transactionTime).toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta"})+" WIB"),
-  tombol,asli
+  asli
  );
  return box;
 }
