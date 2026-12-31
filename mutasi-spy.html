@@ -83,6 +83,20 @@ button:not(.active):not(.main):not(.done):hover:not(:disabled){background:#e3f2f
 .trx.ok{background:#dcfce7;border-color:#bbf7d0}
 .empty{border:1px solid #dbe7f3}
 #jml:not(:empty){background:#2196f3;color:#fff!important;padding:7px 12px;border-radius:10px}
+.list .item{gap:8px;padding:11px 10px}
+.list .ico{width:42px;height:36px}
+.list .ico img{width:34px;height:26px}
+.list .body{gap:6px}
+.list .body>div:first-child{flex:1}
+.list .name{line-height:1.4}
+.list .time{display:flex;align-items:center;flex-wrap:wrap;column-gap:4px;row-gap:5px;margin:5px 0 6px;font-size:clamp(10px,2.8vw,11px);font-weight:500;line-height:1.4;white-space:nowrap;color:#64748b}
+.list .jam{display:inline-block;padding:1px 4px;font-size:inherit;font-weight:700;line-height:1.4;color:#fff;background:#1976d2;border-radius:4px;box-shadow:0 2px 0 #0d47a1!important}
+.list .trx.ok .jam{background:#16a34a;box-shadow:0 2px 0 #166534!important}
+.list .via{display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;row-gap:4px;line-height:1.4}
+.list .lunas{margin-left:0}
+.list .note{font-size:9.5px;line-height:1.45;margin-top:5px;white-space:pre-line}
+@media(max-width:420px){body{padding:16px 10px}}
+@media(max-width:340px){.list .ico{width:34px;height:32px}.list .ico img{width:28px;height:22px}.list .item{gap:6px;padding:10px 8px}}
 </style></head><body><div class="container">
 <div class="row header"><div><div class="title"><img src="https://fmgaming0.wordpress.com/wp-content/uploads/2025/11/logo-famssspay-1.png" alt="Logo">Mutasi QRIS</div>
 <br><div class="sub" id="who"></div></div></div>
@@ -393,7 +407,7 @@ function rincian(x){
  const box=el("div","rinci");
  const tombol=el("button","aksi"+(done?" done":""),done?"✓ Dikonfirmasi":"Konfirmasi");
  tombol.type="button";
- tombol.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));render()};
+ tombol.onclick=()=>{const s=confirmed();s.has(x.id)?s.delete(x.id):s.add(x.id);localStorage.setItem("confirmed",JSON.stringify([...s]));buka=null;render()};
  const bayar=f("Bayar dari",k.issuer||"…");
  bayar.className="f bayar";
  const baris=el("div","");
@@ -449,11 +463,13 @@ function render(){
   const info=el("div","");
   const via=el("div","via","Pay "+(k[x.id]?.issuer||"…"));
   if(c.has(x.id))via.append(el("span","lunas","\u2611\uFE0E DI KONFIRMASI"));
-  info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),el("div","time",tanggal(x.transactionTime)),via);
+  const teksWaktu=tanggal(x.transactionTime),waktu=el("div","time",teksWaktu.slice(0,-10));
+  waktu.append(el("span","jam",teksWaktu.slice(-9)));
+  info.append(el("div","name",berhasil?"Pembayaran Diterima":"Pembayaran "+x.status),waktu,via);
   const kanan=el("div","kanan"),batasBaru=Date.parse(x.transactionTime)+36e5;
   if(Date.now()<batasBaru){const b=el("div","baru","TRX BARU");b.dataset.exp=batasBaru;kanan.append(b)}
   kanan.append(el("div",berhasil?"amt":"amt off","+"+rp(x.grossAmount).replace(" ","")));
-  if(kenaPotong(x))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+" (-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin)":" jam offline)")));
+  if(kenaPotong(x))kanan.append(el("div","note",rp(x.grossAmount-POTONGAN).replace(" ","")+"\n-"+POTONGAN.toLocaleString("id-ID")+(hariSenin(x.transactionTime)?" hari Senin":" jam offline")));
   const body=el("div","body");body.append(info,kanan);
   item.append(ico,body);
   kartu.append(item);
