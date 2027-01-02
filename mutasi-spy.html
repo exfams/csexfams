@@ -131,7 +131,7 @@ const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
 const wib=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
 const day=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
 let all=[],shown=[],from=day(Date.now()),to=from,chart,step="merchant";
-const JAM_MULAI=SLOT==="2"?"16.05":"21.05",JAM_SELESAI="08.30",POTONGAN=SLOT==="2"?2000:1000,BATAS=5000;
+const JAM_MULAI=SLOT==="2"?"16.05":"21.05",JAM_SELESAI="08.30",POTONGAN=SLOT==="2"?2000:1000,BATAS=5001;
 $("jamA").value=JAM_MULAI;$("jamB").value=JAM_SELESAI;
 function jamOffline(t){
  const w=new Date(Date.parse(t)+7*36e5),m=w.getUTCHours()*60+w.getUTCMinutes();
